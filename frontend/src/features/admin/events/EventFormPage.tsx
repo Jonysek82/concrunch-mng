@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@/api/client';
 import { createEvent, getEventsAdmin, updateEvent } from '@/api/events';
 import { getPerformersAdmin, getTags } from '@/api/catalog';
 import { Card } from '@/components/ui/Card';
@@ -70,6 +71,12 @@ export function EventFormPage() {
       queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       navigate('/admin/program');
+    },
+    onError: (error) => {
+      // 409 = the event changed meanwhile (e.g. it was cancelled); reload it so the form locks itself.
+      if (error instanceof ApiError && error.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ['events-admin'] });
+      }
     },
   });
 
@@ -178,7 +185,8 @@ export function EventFormPage() {
               />
             )}
           />
-          {mutation.error && <FormMessage kind="error">{mutation.error.message}</FormMessage>}
+          {/* For a cancelled event the banner at the top already explains why saving is not possible. */}
+          {mutation.error && !isCancelled && <FormMessage kind="error">{mutation.error.message}</FormMessage>}
           <button type="submit" className={`${buttonClass} self-start`} disabled={busy}>
             {mutation.isPending ? 'Ukládám...' : isEdit ? 'Uložit změny' : 'Vytvořit akci'}
           </button>
