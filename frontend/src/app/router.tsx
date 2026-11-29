@@ -9,6 +9,7 @@ import { AccountPage } from '@/features/auth/AccountPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
 import { AdminLayout } from '@/features/admin/AdminLayout';
 import { OrganizerApprovalsPage } from '@/features/admin/OrganizerApprovalsPage';
+import { AuditLogPage } from '@/features/admin/AuditLogPage';
 import { EventFormPage } from '@/features/admin/events/EventFormPage';
 import { PerformerFormPage } from '@/features/admin/performers/PerformerFormPage';
 import {
@@ -58,7 +59,10 @@ export const router = createBrowserRouter([
         { path: 'novinky/:id', element: <NewsFormPage /> },
         {
           element: <RequireAuth roles={['admin']} />,
-          children: [{ path: 'organizatori', element: <OrganizerApprovalsPage /> }],
+          children: [
+            { path: 'organizatori', element: <OrganizerApprovalsPage /> },
+            { path: 'audit-log', element: <AuditLogPage /> },
+          ],
         },
       ],
     },

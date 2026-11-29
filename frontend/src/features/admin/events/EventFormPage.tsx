@@ -7,7 +7,7 @@ import { createEvent, getEventsAdmin, updateEvent } from '@/api/events';
 import { getPerformersAdmin, getTags } from '@/api/catalog';
 import { Card } from '@/components/ui/Card';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
-import { buttonClass, Field, FormMessage, inputClass } from '@/components/ui/FormField';
+import { buttonClass, Field, FormMessage, inputClass, RequiredNote } from '@/components/ui/FormField';
 import { eventSchema, type EventFormValues } from './eventSchema';
 
 const defaultValues: EventFormValues = {
@@ -87,7 +87,9 @@ export function EventFormPage() {
     });
 
   const eventTags = (tags.data ?? []).filter((t) => t.type === 'event' || t.type === 'general');
-  const busy = mutation.isPending || (isEdit && eventsQuery.isLoading);
+  // Zrušenou akci nelze upravovat – zrušení řeší samostatný proces (US5) a úprava ho nesmí obejít.
+  const isCancelled = existing?.status === 'cancelled';
+  const busy = mutation.isPending || (isEdit && eventsQuery.isLoading) || isCancelled;
 
   return (
     <>
@@ -104,25 +106,32 @@ export function EventFormPage() {
           onChange={() => mutation.isSuccess && mutation.reset()}
           className="flex flex-col gap-4"
         >
-          <Field label="Název akce" error={errors.title?.message}>
-            <input className={inputClass} disabled={busy} {...register('title')} />
+          {isCancelled && (
+            <FormMessage kind="error">
+              Akce je zrušená, a proto ji nelze upravit.
+              {existing?.cancellationReason ? ` Důvod zrušení: ${existing.cancellationReason}` : ''}
+            </FormMessage>
+          )}
+          <RequiredNote />
+          <Field label="Název akce" required error={errors.title?.message}>
+            <input className={inputClass} disabled={busy} aria-required="true" {...register('title')} />
           </Field>
-          <Field label="Popis" error={errors.description?.message}>
-            <textarea rows={4} className={inputClass} disabled={busy} {...register('description')} />
+          <Field label="Popis" required error={errors.description?.message}>
+            <textarea rows={4} className={inputClass} disabled={busy} aria-required="true" {...register('description')} />
           </Field>
-          <Field label="Datum" error={errors.day?.message}>
-            <input type="date" className={inputClass} disabled={busy} {...register('day')} />
+          <Field label="Datum" required error={errors.day?.message}>
+            <input type="date" className={inputClass} disabled={busy} aria-required="true" {...register('day')} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Začátek" error={errors.startTime?.message}>
-              <input type="time" className={inputClass} disabled={busy} {...register('startTime')} />
+            <Field label="Začátek" required error={errors.startTime?.message}>
+              <input type="time" className={inputClass} disabled={busy} aria-required="true" {...register('startTime')} />
             </Field>
-            <Field label="Konec" error={errors.endTime?.message}>
-              <input type="time" className={inputClass} disabled={busy} {...register('endTime')} />
+            <Field label="Konec" required error={errors.endTime?.message}>
+              <input type="time" className={inputClass} disabled={busy} aria-required="true" {...register('endTime')} />
             </Field>
           </div>
-          <Field label="Místo konání" error={errors.location?.message} hint="Např. Main stage, Workshopový sál">
-            <input className={inputClass} disabled={busy} {...register('location')} />
+          <Field label="Místo konání" required error={errors.location?.message} hint="Např. Main stage, Workshopový sál">
+            <input className={inputClass} disabled={busy} aria-required="true" {...register('location')} />
           </Field>
           <Field label="Stav" error={errors.status?.message}>
             <select className={inputClass} disabled={busy} {...register('status')}>
