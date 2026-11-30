@@ -10,14 +10,23 @@ interface FieldProps {
   label: string;
   error?: string;
   hint?: string;
+  /** Povinné pole – za popiskem se zobrazí hvězdička. Povinnost samotnou hlídá validační schéma. */
+  required?: boolean;
   children: ReactNode;
 }
 
 /** Popisek + vstup + chybová hláška. Obaluje jeden input / select / textarea. */
-export function Field({ label, error, hint, children }: FieldProps) {
+export function Field({ label, error, hint, required, children }: FieldProps) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block font-medium">{label}</span>
+      <span className="mb-1 block font-medium">
+        {label}
+        {required && (
+          <span className="ml-0.5 text-red-400" aria-hidden="true">
+            *
+          </span>
+        )}
+      </span>
       {children}
       {hint && !error && <span className="mt-1 block text-xs text-muted">{hint}</span>}
       {error && (
@@ -26,6 +35,18 @@ export function Field({ label, error, hint, children }: FieldProps) {
         </span>
       )}
     </label>
+  );
+}
+
+/** Vysvětlivka k hvězdičce u povinných polí. */
+export function RequiredNote() {
+  return (
+    <p className="text-xs text-muted">
+      <span className="text-red-400" aria-hidden="true">
+        *
+      </span>{' '}
+      povinné údaje
+    </p>
   );
 }
 

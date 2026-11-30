@@ -15,7 +15,11 @@ export function AdminLayout() {
   const navigate = useNavigate();
 
   const allLinks = hasRole('admin')
-    ? [...links, { to: '/admin/organizatori', label: 'Organizátoři' }]
+    ? [
+        ...links,
+        { to: '/admin/organizatori', label: 'Organizátoři' },
+        { to: '/admin/audit-log', label: 'Audit log' },
+      ]
     : links;
 
   return (

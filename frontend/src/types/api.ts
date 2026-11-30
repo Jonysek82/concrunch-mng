@@ -92,6 +92,8 @@ export interface MerchantInput {
 export interface ApiEvent extends Omit<EventInput, 'performerIds' | 'tagIds' | 'status'> {
   _id: string;
   status: 'draft' | 'published' | 'cancelled';
+  /** Vyplněno jen u zrušené akce. */
+  cancellationReason?: string;
   performerIds: ApiPerformer[];
   tagIds: ApiTag[];
 }
@@ -125,4 +127,23 @@ export interface ApiPerformer {
   imageUrl?: string;
   tagIds?: ApiTag[];
   published: boolean;
+}
+/** Záznam auditního logu – GET /api/audit (jen správce). */
+export interface AuditEntry {
+  _id: string;
+  actorId: string;
+  actorRole: Role;
+  /** Kód události ve tvaru <entita>.<akce>, např. event.updated */
+  action: string;
+  entityType: string;
+  entityId: string;
+  changedFields: string[];
+  occurredAt: string;
+}
+
+/** Uživatel z GET /api/users (jen správce) – Mongoose dokument, proto `_id`. */
+export interface AdminUser {
+  _id: string;
+  username: string;
+  role: Role;
 }

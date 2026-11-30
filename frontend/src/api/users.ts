@@ -1,5 +1,5 @@
 import { api, apiPatch } from './client';
-import type { OrganizerDecision, OrganizerRequestInfo } from '@/types/api';
+import type { AdminUser, OrganizerDecision, OrganizerRequestInfo } from '@/types/api';
 
 /** Jen správce. Výchozí jsou čekající žádosti. */
 export const getOrganizerRequests = () =>
@@ -14,3 +14,6 @@ export const decideOrganizerRequest = (
     decision,
     ...(decision === 'rejected' && rejectionReason ? { rejectionReason } : {}),
   });
+
+/** Jen správce. Seznam všech uživatelů (bez hesel). */
+export const getUsers = () => api<AdminUser[]>('/users');
