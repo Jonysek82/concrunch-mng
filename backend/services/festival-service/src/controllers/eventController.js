@@ -90,6 +90,11 @@ const updateEvent = async (req, res, next) => {
     const event = await Event.findById(id);
     if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
 
+    // Zrušenou akci nejde upravit – ve formuláři je zamčená a zobrazuje jen důvod zrušení.
+    if (event.status === 'cancelled') {
+      return res.status(409).json({ message: 'Zrušenou akci nelze upravit' });
+    }
+
     // Konec musí být později než začátek – kontrolujeme výsledný stav (uložené údaje + změny),
     // takže kontrola platí i při změně jen jednoho z časů.
     const schedule = mergeEventSchedule(event, changes);
