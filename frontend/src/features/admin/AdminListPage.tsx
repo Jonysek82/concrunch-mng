@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { FormMessage } from '@/components/ui/FormField';
 
 export interface AdminRow {
   id: string;
-  cells: string[];
+  cells: ReactNode[];
   editTo?: string;
 }
 
@@ -18,6 +19,8 @@ interface Props {
   error?: string;
   onDelete?: (id: string) => void;
   deletingId?: string | null;
+  /** Volitelný panel nad tabulkou (např. filtr podle tagů). */
+  filter?: ReactNode;
 }
 
 const addClass =
@@ -33,6 +36,7 @@ export function AdminListPage({
   error,
   onDelete,
   deletingId,
+  filter,
 }: Props) {
   return (
     <>
@@ -45,6 +49,8 @@ export function AdminListPage({
       </div>
 
       {error && <div className="mb-4"><FormMessage kind="error">{error}</FormMessage></div>}
+
+      {filter && <div className="mb-4">{filter}</div>}
 
       <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
         <table className="w-full text-left text-sm">
