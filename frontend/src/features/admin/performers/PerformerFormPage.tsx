@@ -13,7 +13,7 @@ import {
   updatePerformer,
 } from '@/api/catalog';
 import { Card } from '@/components/ui/Card';
-import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
+import { TagPicker } from '@/components/ui/TagPicker';
 import { buttonClass, Field, FormMessage, inputClass } from '@/components/ui/FormField';
 import type { ApiMerchant, ApiPerformer } from '@/types/api';
 import { performerSchema, type PerformerFormValues } from './performerSchema';
@@ -123,8 +123,8 @@ export function PerformerFormPage() {
     },
   });
 
-  const wantedTagTypes = isVendor ? ['merchant', 'general'] : ['performer', 'general'];
-  const availableTags = (tags.data ?? []).filter((t) => wantedTagTypes.includes(t.type));
+  // Všechny tagy jsou společné pro akce, účinkující i vendory (dřív se filtrovaly podle typu a část nebyla vidět).
+  const availableTags = tags.data ?? [];
   const busy =
     mutation.isPending ||
     (isEdit && (isMerchantRoute ? merchantsQuery.isLoading : performersQuery.isLoading));
@@ -199,9 +199,9 @@ export function PerformerFormPage() {
             control={control}
             name="tagIds"
             render={({ field }) => (
-              <CheckboxGroup
+              <TagPicker
                 legend="Tagy"
-                options={availableTags.map((t) => ({ id: t._id, label: t.name }))}
+                tags={availableTags}
                 value={field.value}
                 onChange={field.onChange}
                 disabled={busy}

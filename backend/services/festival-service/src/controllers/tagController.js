@@ -1,7 +1,15 @@
 const Tag = require('../models/Tag');
 const { isValidObjectId } = require('../utils/validators');
 
-const slugify = (value) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+// Diakritika se odstraní, ať je slug čitelný (Přednáška -> prednaska).
+const slugify = (value) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 
 const listTags = async (req, res, next) => {
   try {

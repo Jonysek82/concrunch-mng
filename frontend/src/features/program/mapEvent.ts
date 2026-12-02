@@ -1,10 +1,8 @@
 import type { ApiEvent } from '@/types/api';
 import type { EventType, FestivalDay, ProgramItem } from '@/types';
+import { FESTIVAL_DAYS } from '@/lib/config';
 
 const WEEKDAYS = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
-const DAY_MS = 86_400_000;
-/** Souvislý rozsah dnů se zobrazí jen do této délky (ochrana proti překlepu v datu akce). */
-const MAX_CONTIGUOUS_DAYS = 14;
 
 // Den chodí z API jako ISO datum (Date v Mongu) – pracujeme s ním v UTC, stejně jako admin (slice(0, 10)).
 const parseDay = (dayId: string) => {
@@ -54,23 +52,12 @@ export function toProgramItem(event: ApiEvent): ProgramItem {
 }
 
 /**
- * Dny festivalu = souvislý rozsah od nejdřívější po nejpozdější zveřejněnou akci,
- * takže den uprostřed bez akcí se zobrazí jako prázdný (EmptyDayInfo).
+ * Dny festivalu = oficiální rozsah (15.–17. 10.) vždy, takže den bez akcí se zobrazí jako prázdný
+ * (EmptyDayInfo). Akce mimo oficiální rozsah (např. překlep v datu) přidají vlastní záložku.
  */
 export function getFestivalDays(items: ProgramItem[]): FestivalDay[] {
-  const ids = [...new Set(items.map((i) => i.dayId))].sort();
-  if (ids.length === 0) return [];
-
-  const first = parseDay(ids[0]);
-  const last = parseDay(ids[ids.length - 1]);
-  const span = Math.round((last - first) / DAY_MS) + 1;
-
-  const dayIds =
-    span > MAX_CONTIGUOUS_DAYS
-      ? ids
-      : Array.from({ length: span }, (_, i) => new Date(first + i * DAY_MS).toISOString().slice(0, 10));
-
-  return dayIds.map((id) => ({ id, label: dayLabel(id) }));
+  const ids = [...new Set([...FESTIVAL_DAYS, ...items.map((i) => i.dayId)])].sort();
+  return ids.map((id) => ({ id, label: dayLabel(id) }));
 }
 
 /** Při otevření programu vybereme dnešek, pokud je mezi dny festivalu, jinak první den. */

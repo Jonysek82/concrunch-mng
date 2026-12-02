@@ -8,6 +8,8 @@ import { createEvent, getEventsAdmin, updateEvent } from '@/api/events';
 import { getPerformersAdmin, getTags } from '@/api/catalog';
 import { Card } from '@/components/ui/Card';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
+import { TagPicker } from '@/components/ui/TagPicker';
+import { FESTIVAL_FIRST_DAY, FESTIVAL_LAST_DAY } from '@/lib/config';
 import { buttonClass, Field, FormMessage, inputClass, RequiredNote } from '@/components/ui/FormField';
 import { eventSchema, type EventFormValues } from './eventSchema';
 
@@ -93,7 +95,6 @@ export function EventFormPage() {
       tagIds: v.tagIds,
     });
 
-  const eventTags = (tags.data ?? []).filter((t) => t.type === 'event' || t.type === 'general');
   // Zrušenou akci nelze upravovat – zrušení řeší samostatný proces (US5) a úprava ho nesmí obejít.
   const isCancelled = existing?.status === 'cancelled';
   const busy = mutation.isPending || (isEdit && eventsQuery.isLoading) || isCancelled;
@@ -126,8 +127,8 @@ export function EventFormPage() {
           <Field label="Popis" required error={errors.description?.message}>
             <textarea rows={4} className={inputClass} disabled={busy} aria-required="true" {...register('description')} />
           </Field>
-          <Field label="Datum" required error={errors.day?.message}>
-            <input type="date" className={inputClass} disabled={busy} aria-required="true" {...register('day')} />
+          <Field label="Datum" required error={errors.day?.message} hint="Festival probíhá 15.–17. 10. 2026">
+            <input type="date" min={FESTIVAL_FIRST_DAY} max={FESTIVAL_LAST_DAY} className={inputClass} disabled={busy} aria-required="true" {...register('day')} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Začátek" required error={errors.startTime?.message}>
@@ -173,15 +174,14 @@ export function EventFormPage() {
             control={control}
             name="tagIds"
             render={({ field }) => (
-              <CheckboxGroup
+              <TagPicker
                 legend="Tagy"
-                options={eventTags.map((t) => ({ id: t._id, label: t.name }))}
+                tags={tags.data ?? []}
                 value={field.value}
                 onChange={field.onChange}
                 disabled={busy}
                 isLoading={tags.isLoading}
                 error={tags.error ? 'Tagy se nepodařilo načíst' : undefined}
-                empty="Zatím nejsou vytvořené tagy."
               />
             )}
           />

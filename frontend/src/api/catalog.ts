@@ -2,6 +2,11 @@ import { api, apiDelete, apiPost, apiPut } from './client';
 import type { ApiMerchant, ApiPerformer, ApiTag, MerchantInput, PerformerInput } from '@/types/api';
 
 export const getTags = () => api<ApiTag[]>('/tags');
+
+// Veřejné seznamy (jen zveřejněné záznamy, tagy populované)
+export const getPerformers = () => api<ApiPerformer[]>('/performers');
+export const getMerchants = () => api<ApiMerchant[]>('/merchants');
+
 export const getPerformersAdmin = () => api<ApiPerformer[]>('/performers/admin');
 export const createPerformer = (input: PerformerInput) => apiPost<ApiPerformer>('/performers', input);
 export const updatePerformer = (id: string, input: Partial<PerformerInput>) =>

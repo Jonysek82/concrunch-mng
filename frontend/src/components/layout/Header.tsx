@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { LogIn, Moon, Sun, User } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/features/auth/AuthContext';
+import { FESTIVAL_DATES_LABEL } from '@/lib/config';
 
 export function Header() {
   const { theme, toggle } = useTheme();
@@ -11,8 +12,7 @@ export function Header() {
     <header className="flex items-center justify-between px-4 pb-2 pt-5">
       <span className="text-sm font-extrabold tracking-widest text-accent">CONCRUNCH</span>
       <div className="flex items-center gap-3 text-sm text-muted">
-        {/* TODO: termín festivalu z konfigurace / API */}
-        <span>DD.–DD. M.</span>
+        <span>{FESTIVAL_DATES_LABEL}</span>
         <Link
           to={user ? '/ucet' : '/prihlaseni'}
           aria-label={user ? 'Můj účet' : 'Přihlásit se'}

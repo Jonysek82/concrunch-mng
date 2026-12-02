@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FESTIVAL_FIRST_DAY, FESTIVAL_LAST_DAY } from '@/lib/config';
 
 // Pole odpovídají modelu Event a validaci eventRules na backendu.
 export const eventSchema = z
@@ -13,7 +14,12 @@ export const eventSchema = z
       .trim()
       .min(1, 'Popis je povinný')
       .max(2000, 'Popis může mít nejvýše 2000 znaků'),
-    day: z.string().min(1, 'Zadejte datum'),
+    day: z
+      .string()
+      .min(1, 'Zadejte datum')
+      .refine((d) => d >= FESTIVAL_FIRST_DAY && d <= FESTIVAL_LAST_DAY, {
+        message: 'Festival probíhá 15.–17. 10. 2026',
+      }),
     startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Zadejte začátek'),
     endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Zadejte konec'),
     location: z.string().trim().min(1, 'Místo je povinné').max(120, 'Místo může mít nejvýše 120 znaků'),

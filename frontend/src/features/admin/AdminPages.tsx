@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteEvent, getEventsAdmin } from '@/api/events';
 import {
@@ -7,7 +8,24 @@ import {
   getPerformersAdmin,
 } from '@/api/catalog';
 import { deleteNews, getNewsAdmin } from '@/api/news';
+import { TagChip } from '@/components/ui/TagChip';
+import { TagFilter } from '@/components/ui/TagFilter';
+import { filterByTags, tagsOf, uniqueTags } from '@/lib/tags';
+import type { ApiTag } from '@/types/api';
 import { AdminListPage } from './AdminListPage';
+
+const tagCell = (item: { tagIds?: (ApiTag | null)[] }) => {
+  const tags = tagsOf(item);
+  return tags.length ? (
+    <span className="flex flex-wrap gap-1">
+      {tags.map((t) => (
+        <TagChip key={t._id} tag={t} />
+      ))}
+    </span>
+  ) : (
+    '—'
+  );
+};
 
 export function AdminProgramPage() {
   const queryClient = useQueryClient();
@@ -20,7 +38,9 @@ export function AdminProgramPage() {
     },
   });
 
-  const rows = (events.data ?? []).map((e) => ({
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const all = events.data ?? [];
+  const rows = filterByTags(all, selectedTags).map((e) => ({
     id: e._id,
     editTo: `/admin/program/${e._id}`,
     cells: [
@@ -28,6 +48,7 @@ export function AdminProgramPage() {
       e.title,
       e.location,
       e.performerIds.map((p) => p.name).join(', ') || '—',
+      tagCell(e),
     ],
   }));
 
@@ -36,7 +57,8 @@ export function AdminProgramPage() {
       title="Program"
       addLabel="Přidat akci"
       addTo="/admin/program/novy"
-      columns={['Čas', 'Název', 'Místo', 'Účinkující']}
+      columns={['Čas', 'Název', 'Místo', 'Účinkující', 'Tagy']}
+      filter={<TagFilter tags={uniqueTags(all)} value={selectedTags} onChange={setSelectedTags} />}
       rows={rows}
       isLoading={events.isLoading}
       error={events.error?.message || remove.error?.message}
@@ -54,10 +76,12 @@ export function AdminPerformersPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['performers-admin'] }),
   });
 
-  const rows = (performers.data ?? []).map((p) => ({
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const all = performers.data ?? [];
+  const rows = filterByTags(all, selectedTags).map((p) => ({
     id: p._id,
     editTo: `/admin/ucinkujici/${p._id}`,
-    cells: [p.name, p.bio],
+    cells: [p.name, p.bio, tagCell(p)],
   }));
 
   return (
@@ -65,7 +89,8 @@ export function AdminPerformersPage() {
       title="Účinkující"
       addLabel="Přidat účinkujícího"
       addTo="/admin/ucinkujici/novy"
-      columns={['Jméno', 'Popis']}
+      columns={['Jméno', 'Popis', 'Tagy']}
+      filter={<TagFilter tags={uniqueTags(all)} value={selectedTags} onChange={setSelectedTags} />}
       rows={rows}
       isLoading={performers.isLoading}
       error={performers.error?.message || remove.error?.message}
@@ -83,10 +108,12 @@ export function AdminMerchantsPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['merchants'] }),
   });
 
-  const rows = (merchants.data ?? []).map((m) => ({
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const all = merchants.data ?? [];
+  const rows = filterByTags(all, selectedTags).map((m) => ({
     id: m._id,
     editTo: `/admin/mista/${m._id}`,
-    cells: [m.name, m.description, m.website || '—'],
+    cells: [m.name, m.description, m.website || '—', tagCell(m)],
   }));
 
   return (
@@ -94,7 +121,8 @@ export function AdminMerchantsPage() {
       title="Místa a prodejci"
       addLabel="Přidat místo / vendora"
       addTo="/admin/mista/novy"
-      columns={['Název', 'Popis', 'Web']}
+      columns={['Název', 'Popis', 'Web', 'Tagy']}
+      filter={<TagFilter tags={uniqueTags(all)} value={selectedTags} onChange={setSelectedTags} />}
       rows={rows}
       isLoading={merchants.isLoading}
       error={merchants.error?.message || remove.error?.message}
