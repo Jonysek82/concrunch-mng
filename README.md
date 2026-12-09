@@ -233,6 +233,14 @@ http://localhost:5000/api
 
 `npm run dev` starts the gateway and all three services. You can also start a service individually using `npm run dev:gateway`, `npm run dev:identity`, `npm run dev:festival`, or `npm run dev:audit`.
 
+To start all four services natively in production mode, configure the production values in `.env` and run:
+
+```bash
+npm run start:all
+```
+
+This command sets `NODE_ENV=production` and stops the other services if one exits. `npm start` starts only the gateway; use `npm run start:gateway`, `npm run start:identity`, `npm run start:festival`, and `npm run start:audit` to run services individually.
+
 For a containerized local setup, first fill in the required values in `backend/.env`, then run from `backend/`:
 
 ```bash

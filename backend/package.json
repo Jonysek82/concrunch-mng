@@ -11,6 +11,7 @@
     "dev:identity": "node services/identity-service/src/server.js",
     "dev:festival": "node services/festival-service/src/server.js",
     "dev:audit": "node services/audit-service/src/server.js",
+    "start:all": "node scripts/start.js",
     "start": "node gateway/src/server.js",
     "start:gateway": "node gateway/src/server.js",
     "start:identity": "node services/identity-service/src/server.js",
