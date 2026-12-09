@@ -1,6 +1,7 @@
 import type { ApiEvent } from '@/types/api';
 import type { EventType, FestivalDay, ProgramItem } from '@/types';
-import { FESTIVAL_DAYS } from '@/lib/config';
+import type { FestivalConfig } from '@/api/events';
+import { festivalDaysInRange } from '@/lib/festival';
 
 const WEEKDAYS = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
 
@@ -52,11 +53,12 @@ export function toProgramItem(event: ApiEvent): ProgramItem {
 }
 
 /**
- * Dny festivalu = oficiální rozsah (15.–17. 10.) vždy, takže den bez akcí se zobrazí jako prázdný
+ * Dny festivalu = nakonfigurovaný rozsah, takže den bez akcí se zobrazí jako prázdný
  * (EmptyDayInfo). Akce mimo oficiální rozsah (např. překlep v datu) přidají vlastní záložku.
  */
-export function getFestivalDays(items: ProgramItem[]): FestivalDay[] {
-  const ids = [...new Set([...FESTIVAL_DAYS, ...items.map((i) => i.dayId)])].sort();
+export function getFestivalDays(items: ProgramItem[], config?: FestivalConfig): FestivalDay[] {
+  const officialDays = config ? festivalDaysInRange(config) : [];
+  const ids = [...new Set([...officialDays, ...items.map((i) => i.dayId)])].sort();
   return ids.map((id) => ({ id, label: dayLabel(id) }));
 }
 

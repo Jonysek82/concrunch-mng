@@ -3,11 +3,14 @@ const Performer = require('../models/Performer');
 const Tag = require('../models/Tag');
 const { isValidObjectId, dateTimeToValue } = require('../utils/validators');
 const { pickEventChanges, mergeEventSchedule, uniqueIds } = require('../utils/eventUpdate');
+const { getFestivalConfig, isFestivalDate } = require('../config/festival');
 
 const normalizeEventQuery = (query) => {
   const filters = { status: { $in: ['published', 'cancelled'] } };
   if (query.tag) filters.tagIds = { $in: [query.tag] };
-  if (query.day) filters.day = { $gte: new Date(query.day), $lt: new Date(new Date(query.day).getTime() + 86400000) };
+  if (query.day && /^\d{4}-\d{2}-\d{2}$/.test(query.day)) {
+    filters.day = new Date(`${query.day}T00:00:00.000Z`);
+  }
   return filters;
 };
 
@@ -50,8 +53,22 @@ const listAdminEvents = async (req, res, next) => {
 const createEvent = async (req, res, next) => {
   try {
     const { title, description, day, startTime, endTime, location, performerIds = [], tagIds = [], status = 'draft' } = req.body;
-    if (!dateTimeToValue(new Date(day), startTime, endTime)) {
-      return res.status(400).json({ message: 'Konec musí být později než začátek' });
+    const festival = getFestivalConfig();
+    if (!isFestivalDate(day, festival)) {
+      return res.status(400).json({ message: `Datum musí být v rozsahu ${festival.startDate} až ${festival.endDate}` });
+    }
+    if (!dateTimeToValue(day, startTime, endTime)) {
+      return res.status(400).json({ message: 'Neplatný čas; začátek i konec musí být ve formátu HH:MM a konec musí být později' });
+    }
+    const uniquePerformerIds = uniqueIds(performerIds);
+    const uniqueTagIds = uniqueIds(tagIds);
+    const performerCount = await Performer.countDocuments({ _id: { $in: uniquePerformerIds } });
+    if (performerCount !== uniquePerformerIds.length) {
+      return res.status(400).json({ message: 'Některý z vybraných účinkujících neexistuje' });
+    }
+    const tagCount = await Tag.countDocuments({ _id: { $in: uniqueTagIds } });
+    if (tagCount !== uniqueTagIds.length) {
+      return res.status(400).json({ message: 'Některý z vybraných tagů neexistuje' });
     }
     const event = new Event({
       title,
@@ -60,8 +77,8 @@ const createEvent = async (req, res, next) => {
       startTime,
       endTime,
       location,
-      performerIds,
-      tagIds,
+      performerIds: uniquePerformerIds,
+      tagIds: uniqueTagIds,
       status,
       createdBy: req.user._id,
       updatedBy: req.user._id
@@ -89,6 +106,10 @@ const updateEvent = async (req, res, next) => {
 
     const event = await Event.findById(id);
     if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
+    const festival = getFestivalConfig();
+    if (changes.day && !isFestivalDate(changes.day, festival)) {
+      return res.status(400).json({ message: `Datum musí být v rozsahu ${festival.startDate} až ${festival.endDate}` });
+    }
 
     // Zrušenou akci nejde upravit – ve formuláři je zamčená a zobrazuje jen důvod zrušení.
     if (event.status === 'cancelled') {
@@ -134,6 +155,9 @@ const cancelEvent = async (req, res, next) => {
     const { cancellationReason } = req.body;
     const event = await Event.findById(id);
     if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
+    if (event.status === 'draft') {
+      return res.status(409).json({ message: 'Koncept akce nelze zrušit' });
+    }
     event.status = 'cancelled';
     event.cancellationReason = cancellationReason || '';
     event.updatedBy = req.user._id;

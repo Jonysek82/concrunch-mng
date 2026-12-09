@@ -17,6 +17,7 @@ import {
   AdminNewsPage,
   AdminPerformersPage,
   AdminProgramPage,
+  AdminTagsPage,
 } from '@/features/admin/AdminPages';
 import { NewsFormPage } from '@/features/news/NewsFormPage';
 
@@ -57,6 +58,7 @@ export const router = createBrowserRouter([
         { path: 'novinky', element: <AdminNewsPage /> },
         { path: 'novinky/novy', element: <NewsFormPage /> },
         { path: 'novinky/:id', element: <NewsFormPage /> },
+        { path: 'tagy', element: <AdminTagsPage /> },
         {
           element: <RequireAuth roles={['admin']} />,
           children: [

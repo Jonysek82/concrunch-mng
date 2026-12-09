@@ -1,6 +1,7 @@
 const { body, param, query, validationResult } = require('express-validator');
 const { ROLE_LIST } = require('./roles');
 const { EDITABLE_EVENT_STATUSES } = require('./eventUpdate');
+const { isValidDateOnly } = require('../config/festival');
 
 const handleValidation = (req, res, next) => {
   const errors = validationResult(req);
@@ -21,31 +22,33 @@ const dateTimeToValue = (day, startTime, endTime) => {
   if (!day || !startTime || !endTime) return true;
   const dateValue = day instanceof Date ? day : new Date(day);
   if (Number.isNaN(dateValue.getTime())) return false;
-  const s = new Date(`${dateValue.toISOString().slice(0, 10)}T${startTime}:00`);
-  const e = new Date(`${dateValue.toISOString().slice(0, 10)}T${endTime}:00`);
-  return s < e;
+  const timeValid = (value) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  if (!timeValid(startTime) || !timeValid(endTime)) return false;
+  return startTime < endTime;
 };
 
 const eventRules = [
-  body('title').trim().notEmpty().withMessage('Název je povinný'),
-  body('description').notEmpty().withMessage('Popis je povinný'),
-  body('day').isISO8601().withMessage('Datum je povinné'),
-  body('startTime').matches(/^\d{2}:\d{2}$/).withMessage('Začátek musí být ve formátu HH:MM'),
-  body('endTime').matches(/^\d{2}:\d{2}$/).withMessage('Konec musí být ve formátu HH:MM'),
-  body('location').trim().notEmpty().withMessage('Místo je povinné'),
-  body('status').optional().isIn(['draft','published','cancelled']).withMessage('Neplatný stav'),
+  body('title').isString().withMessage('Název musí být řetězec').bail().trim().isLength({ min: 1, max: 200 }).withMessage('Název musí mít 1 až 200 znaků'),
+  body('description').isString().withMessage('Popis musí být řetězec').bail().trim().isLength({ min: 1, max: 5000 }).withMessage('Popis je povinný a může mít nejvýše 5000 znaků'),
+  body('day').custom(isValidDateOnly).withMessage('Datum musí být platné datum ve formátu YYYY-MM-DD'),
+  body('startTime').matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('Začátek musí být ve formátu HH:MM'),
+  body('endTime').matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('Konec musí být ve formátu HH:MM'),
+  body('location').isString().withMessage('Místo musí být řetězec').bail().trim().isLength({ min: 1, max: 200 }).withMessage('Místo musí mít 1 až 200 znaků'),
+  body('status').optional().isIn(['draft','published']).withMessage('Stav může být jen Koncept (draft) nebo Publikováno (published)'),
   body('performerIds').optional().isArray().withMessage('performerIds musí být pole'),
-  body('tagIds').optional().isArray().withMessage('tagIds musí být pole')
+  body('performerIds.*').optional().custom((value) => isValidObjectId(value)).withMessage('Neplatné ID účinkujícího'),
+  body('tagIds').optional().isArray().withMessage('tagIds musí být pole'),
+  body('tagIds.*').optional().custom((value) => isValidObjectId(value)).withMessage('Neplatné ID tagu')
 ];
 
 // US4 Úprava/přesun akce – všechna pole jsou nepovinná, posílá se jen to, co se mění.
 const updateEventRules = [
-  body('title').optional().trim().notEmpty().withMessage('Název je povinný'),
-  body('description').optional().notEmpty().withMessage('Popis je povinný'),
-  body('day').optional().isISO8601().withMessage('Datum je povinné'),
+  body('title').optional().isString().withMessage('Název musí být řetězec').bail().trim().isLength({ min: 1, max: 200 }).withMessage('Název musí mít 1 až 200 znaků'),
+  body('description').optional().isString().withMessage('Popis musí být řetězec').bail().trim().isLength({ min: 1, max: 5000 }).withMessage('Popis je povinný a může mít nejvýše 5000 znaků'),
+  body('day').optional().custom(isValidDateOnly).withMessage('Datum musí být platné datum ve formátu YYYY-MM-DD'),
   body('startTime').optional().matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('Začátek musí být ve formátu HH:MM'),
   body('endTime').optional().matches(/^([01]\d|2[0-3]):[0-5]\d$/).withMessage('Konec musí být ve formátu HH:MM'),
-  body('location').optional().trim().notEmpty().withMessage('Místo je povinné'),
+  body('location').optional().isString().withMessage('Místo musí být řetězec').bail().trim().isLength({ min: 1, max: 200 }).withMessage('Místo musí mít 1 až 200 znaků'),
   body('status').optional().isIn(EDITABLE_EVENT_STATUSES).withMessage('Stav může být jen Koncept (draft) nebo Publikováno (published)'),
   body('performerIds').optional().isArray().withMessage('performerIds musí být pole'),
   body('performerIds.*').custom((value) => isValidObjectId(value)).withMessage('Neplatné ID účinkujícího'),
@@ -66,31 +69,49 @@ const updateNewsRules = [
 ];
 
 const performerRules = [
-  body('name').trim().notEmpty().withMessage('Jméno je povinné'),
-  body('bio').notEmpty().withMessage('Bio je povinné')
+  body('name').isString().withMessage('Jméno musí být řetězec').bail().trim().isLength({ min: 2, max: 80 }).withMessage('Jméno musí mít 2 až 80 znaků'),
+  body('bio').isString().withMessage('Bio musí být řetězec').bail().trim().isLength({ min: 1, max: 1000 }).withMessage('Bio je povinné a může mít nejvýše 1000 znaků'),
+  body('imageUrl').optional({ nullable: true, checkFalsy: true }).isString().bail().custom((value) => /^https?:\/\//i.test(value)).withMessage('Zadejte platnou URL adresu'),
+  body('tagIds').optional().isArray().withMessage('tagIds musí být pole'),
+  body('tagIds.*').optional().custom((value) => isValidObjectId(value)).withMessage('Neplatné ID tagu')
 ];
 
 const updatePerformerRules = [
-  body('name').optional().trim().notEmpty().withMessage('Jméno je povinné'),
-  body('bio').optional().notEmpty().withMessage('Bio je povinné')
+  body('name').optional().isString().withMessage('Jméno musí být řetězec').bail().trim().isLength({ min: 2, max: 80 }).withMessage('Jméno musí mít 2 až 80 znaků'),
+  body('bio').optional().isString().withMessage('Bio musí být řetězec').bail().trim().isLength({ min: 1, max: 1000 }).withMessage('Bio je povinné a může mít nejvýše 1000 znaků'),
+  body('imageUrl').optional().isString().withMessage('Fotka musí být řetězec').bail().custom((value) => value === '' || /^https?:\/\//i.test(value)).withMessage('Zadejte platnou URL adresu'),
+  body('tagIds').optional().isArray().withMessage('tagIds musí být pole'),
+  body('tagIds.*').optional().custom((value) => isValidObjectId(value)).withMessage('Neplatné ID tagu')
 ];
 
 const merchantRules = [
-  body('name').trim().notEmpty().withMessage('Jméno je povinné'),
-  body('description').notEmpty().withMessage('Popis je povinný')
+  body('name').isString().withMessage('Jméno musí být řetězec').bail().trim().isLength({ min: 2, max: 80 }).withMessage('Jméno musí mít 2 až 80 znaků'),
+  body('description').isString().withMessage('Popis musí být řetězec').bail().trim().isLength({ min: 1, max: 1000 }).withMessage('Popis je povinný a může mít nejvýše 1000 znaků'),
+  body('imageUrl').optional({ nullable: true, checkFalsy: true }).isString().bail().custom((value) => /^https?:\/\//i.test(value)).withMessage('Zadejte platnou URL adresu'),
+  body('website').optional({ nullable: true, checkFalsy: true }).isString().bail().custom((value) => /^https?:\/\//i.test(value)).withMessage('Zadejte platnou URL adresu'),
+  body('tagIds').optional().isArray().withMessage('tagIds musí být pole'),
+  body('tagIds.*').optional().custom((value) => isValidObjectId(value)).withMessage('Neplatné ID tagu')
 ];
 
 const updateMerchantRules = [
-  body('name').optional().trim().notEmpty().withMessage('Jméno je povinné'),
-  body('description').optional().notEmpty().withMessage('Popis je povinný')
+  body('name').optional().isString().withMessage('Jméno musí být řetězec').bail().trim().isLength({ min: 2, max: 80 }).withMessage('Jméno musí mít 2 až 80 znaků'),
+  body('description').optional().isString().withMessage('Popis musí být řetězec').bail().trim().isLength({ min: 1, max: 1000 }).withMessage('Popis je povinný a může mít nejvýše 1000 znaků'),
+  body('imageUrl').optional().isString().bail().custom((value) => value === '' || /^https?:\/\//i.test(value)).withMessage('Zadejte platnou URL adresu'),
+  body('website').optional().isString().bail().custom((value) => value === '' || /^https?:\/\//i.test(value)).withMessage('Zadejte platnou URL adresu'),
+  body('tagIds').optional().isArray().withMessage('tagIds musí být pole'),
+  body('tagIds.*').optional().custom((value) => isValidObjectId(value)).withMessage('Neplatné ID tagu')
 ];
 
 const tagRules = [
-  body('name').trim().notEmpty().withMessage('Název tagu je povinný')
+  body('name').isString().withMessage('Název tagu musí být řetězec').bail().trim().notEmpty().withMessage('Název tagu je povinný'),
+  body('type').optional().isIn(['event','performer','merchant','general']).withMessage('Neplatný typ tagu'),
+  body('color').optional().matches(/^#[0-9A-Fa-f]{6}$/).withMessage('Barva musí být ve formátu #RRGGBB')
 ];
 
 const updateTagRules = [
-  body('name').optional().trim().notEmpty().withMessage('Název tagu je povinný')
+  body('name').optional().isString().withMessage('Název tagu musí být řetězec').bail().trim().notEmpty().withMessage('Název tagu je povinný'),
+  body('type').optional().isIn(['event','performer','merchant','general']).withMessage('Neplatný typ tagu'),
+  body('color').optional().matches(/^#[0-9A-Fa-f]{6}$/).withMessage('Barva musí být ve formátu #RRGGBB')
 ];
 
 const userRules = [

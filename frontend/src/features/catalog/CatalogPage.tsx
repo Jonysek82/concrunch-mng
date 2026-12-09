@@ -7,6 +7,7 @@ import { TagFilter } from '@/components/ui/TagFilter';
 import { filterByTags, uniqueTags } from '@/lib/tags';
 import { MerchantCard } from './MerchantCard';
 import { PerformerCard } from './PerformerCard';
+import type { ApiMerchant, ApiPerformer } from '@/types/api';
 
 type Tab = 'performers' | 'venues';
 
@@ -24,7 +25,11 @@ export function CatalogPage() {
   const merchants = useQuery({ queryKey: ['merchants-public'], queryFn: getMerchants });
 
   const active = tab === 'performers' ? performers : merchants;
-  const items = useMemo(() => active.data ?? [], [active.data]);
+  const items = useMemo<(ApiPerformer | ApiMerchant)[]>(() =>
+    tab === 'performers'
+      ? performers.data ?? []
+      : merchants.data ?? [],
+  [tab, performers.data, merchants.data]);
   const tagOptions = useMemo(() => uniqueTags(items), [items]);
   const visible = filterByTags(items, selected[tab]);
 

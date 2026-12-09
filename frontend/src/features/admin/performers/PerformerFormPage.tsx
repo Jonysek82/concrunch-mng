@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,6 +30,7 @@ export function PerformerFormPage() {
   const isMerchantRoute = location.pathname.startsWith('/admin/mista');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [successMessage, setSuccessMessage] = useState('');
 
   const defaultValues: PerformerFormValues = {
     type: isMerchantRoute ? 'vendor' : 'performer',
@@ -100,14 +101,14 @@ export function PerformerFormPage() {
   const mutation = useMutation<ApiPerformer | ApiMerchant, Error, PerformerFormValues>({
     mutationFn: (v: PerformerFormValues) => {
       const common = { name: v.name, tagIds: v.tagIds, published: v.published };
-      const imageUrl = v.imageUrl || undefined;
+      const imageUrl = v.imageUrl || '';
 
       if (v.type === 'vendor') {
         const merchantPayload = {
           ...common,
           description: v.description,
           imageUrl,
-          website: v.website || undefined,
+          website: v.website || '',
         };
         return id ? updateMerchant(id, merchantPayload) : createMerchant(merchantPayload);
       }
@@ -119,12 +120,20 @@ export function PerformerFormPage() {
       queryClient.invalidateQueries({
         queryKey: [v.type === 'vendor' ? 'merchants' : 'performers-admin'],
       });
-      navigate(v.type === 'vendor' || isMerchantRoute ? '/admin/mista' : '/admin/ucinkujici');
+      setSuccessMessage(v.type === 'vendor' || isMerchantRoute ? 'Místo / vendor byl vytvořen' : 'Účinkující byl vytvořen');
+      window.setTimeout(() => {
+        navigate(v.type === 'vendor' || isMerchantRoute ? '/admin/mista' : '/admin/ucinkujici');
+      }, 800);
     },
   });
 
   // Všechny tagy jsou společné pro akce, účinkující i vendory (dřív se filtrovaly podle typu a část nebyla vidět).
-  const availableTags = tags.data ?? [];
+  const allTags = [...(tags.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+  const allowedTypes = isVendor ? new Set(['merchant', 'general']) : new Set(['performer', 'general']);
+  const assignedIds = new Set(watch('tagIds'));
+  const availableTags = allTags.filter((tag) =>
+    allowedTypes.has(tag.type) || assignedIds.has(tag._id),
+  );
   const busy =
     mutation.isPending ||
     (isEdit && (isMerchantRoute ? merchantsQuery.isLoading : performersQuery.isLoading));
@@ -153,7 +162,7 @@ export function PerformerFormPage() {
           onChange={() => mutation.isSuccess && mutation.reset()}
           className="flex flex-col gap-4"
         >
-          {!isEdit && (
+          {!isEdit && !isMerchantRoute && (
             <fieldset>
               <legend className="mb-1 text-sm font-medium">Typ</legend>
               <div className="flex gap-4">
@@ -215,6 +224,7 @@ export function PerformerFormPage() {
             <input type="checkbox" disabled={busy} {...register('published')} />
             Zveřejnit v katalogu
           </label>
+          {successMessage && <FormMessage kind="success">{successMessage}</FormMessage>}
           {mutation.error && <FormMessage kind="error">{mutation.error.message}</FormMessage>}
           <button type="submit" className={`${buttonClass} self-start`} disabled={busy}>
             {mutation.isPending ? 'Ukládám...' : isEdit ? 'Uložit změny' : 'Vytvořit'}

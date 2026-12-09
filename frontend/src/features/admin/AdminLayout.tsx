@@ -7,6 +7,7 @@ const links = [
   { to: '/admin/program', label: 'Program' },
   { to: '/admin/ucinkujici', label: 'Účinkující' },
   { to: '/admin/mista', label: 'Místa' },
+  { to: '/admin/tagy', label: 'Tagy' },
   { to: '/admin/novinky', label: 'Novinky' },
 ];
 

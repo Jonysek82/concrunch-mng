@@ -31,6 +31,7 @@ const createAuditMiddleware = (action, entityType) => (req, res, next) => {
         ''
       ),
       changedFields: Object.keys(req.body || {}).filter((field) => !SENSITIVE_FIELDS.has(field)),
+      changes: req.auditChanges || [],
       requestId: req.get('X-Request-Id') || crypto.randomUUID()
     };
 
@@ -38,10 +39,7 @@ const createAuditMiddleware = (action, entityType) => (req, res, next) => {
       .then(() => sendJson(body))
       .catch((err) => {
         console.error('Audit service write failed', err);
-        if (!res.headersSent) {
-          res.status(503);
-          sendJson({ message: 'The operation was saved, but its audit record could not be stored.' });
-        }
+        // The operation is already committed. Do not turn a successful response into 503.
       });
 
     return res;

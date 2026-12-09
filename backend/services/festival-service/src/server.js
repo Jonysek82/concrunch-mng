@@ -1,6 +1,7 @@
 require('dotenv').config();
 const createApp = require('./app');
 const { connect } = require('./config/database');
+const { getFestivalConfig } = require('./config/festival');
 const { getServiceToken } = require('../../../shared/serviceToken');
 
 const PORT = process.env.FESTIVAL_PORT || 5002;
@@ -8,6 +9,7 @@ const MONGODB_URI = process.env.FESTIVAL_MONGODB_URI || 'mongodb://127.0.0.1:270
 
 const app = createApp();
 
+getFestivalConfig();
 getServiceToken();
 
 connect(MONGODB_URI).then(() => {

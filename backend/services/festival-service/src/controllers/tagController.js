@@ -1,4 +1,7 @@
 const Tag = require('../models/Tag');
+const Performer = require('../models/Performer');
+const Merchant = require('../models/Merchant');
+const Event = require('../models/Event');
 const { isValidObjectId } = require('../utils/validators');
 
 // Diakritika se odstraní, ať je slug čitelný (Přednáška -> prednaska).
@@ -42,8 +45,10 @@ const updateTag = async (req, res, next) => {
     if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID tagu' });
     const tag = await Tag.findById(id);
     if (!tag) return res.status(404).json({ message: 'Tag nebyl nalezen' });
-    const newName = req.body.name || tag.name;
+    const newName = Object.prototype.hasOwnProperty.call(req.body, 'name') ? req.body.name.trim() : tag.name;
+    if (!newName) return res.status(400).json({ message: 'Název tagu je povinný' });
     const slug = slugify(newName);
+    if (!slug) return res.status(400).json({ message: 'Název tagu musí obsahovat písmena nebo číslice' });
     const duplicate = await Tag.findOne({ _id: { $ne: id }, $or: [{ name: newName }, { slug }] });
     if (duplicate) return res.status(409).json({ message: 'Tag s tímto názvem nebo slugem již existuje' });
     tag.name = newName;
@@ -53,6 +58,9 @@ const updateTag = async (req, res, next) => {
     await tag.save();
     res.json(tag);
   } catch (err) {
+    if (err.name === 'ValidationError' || err.name === 'CastError') {
+      return res.status(400).json({ message: err.message });
+    }
     next(err);
   }
 };
@@ -60,8 +68,15 @@ const updateTag = async (req, res, next) => {
 const deleteTag = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const tag = await Tag.findByIdAndDelete(id);
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID tagu' });
+    const tag = await Tag.findById(id);
     if (!tag) return res.status(404).json({ message: 'Tag nebyl nalezen' });
+    await Promise.all([
+      Performer.updateMany({}, { $pull: { tagIds: tag._id } }),
+      Merchant.updateMany({}, { $pull: { tagIds: tag._id } }),
+      Event.updateMany({}, { $pull: { tagIds: tag._id } })
+    ]);
+    await tag.deleteOne();
     res.json({ message: 'Tag smazán' });
   } catch (err) {
     next(err);

@@ -15,7 +15,7 @@ export function readableTextColor(hex: string): string {
 export const tagsOf = (item: Tagged): ApiTag[] => (item.tagIds ?? []).filter((t): t is ApiTag => !!t);
 
 /** Unikátní tagy použité v seznamu položek, seřazené podle názvu – nabídka pro filtr. */
-export function uniqueTags(items: Tagged[]): ApiTag[] {
+export function uniqueTags<T extends Tagged>(items: readonly T[]): ApiTag[] {
   const map = new Map<string, ApiTag>();
   items.forEach((i) => tagsOf(i).forEach((t) => map.set(t._id, t)));
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'cs'));
