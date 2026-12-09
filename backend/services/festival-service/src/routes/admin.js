@@ -9,10 +9,10 @@ const audit = require('../../../../shared/auditMiddleware');
 const router = express.Router();
 
 router.get('/events', authMiddleware, roleMiddleware(STAFF), listAdminEvents);
-router.post('/events', authMiddleware, roleMiddleware(STAFF), eventRules, handleValidation, audit('event.created', 'event'), createEvent);
-router.put('/events/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...updateEventRules], handleValidation, audit('event.updated', 'event'), updateEvent);
-router.patch('/events/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události')], handleValidation, audit('event.cancelled', 'event'), cancelEvent);
-router.delete('/events/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'události')], handleValidation, audit('event.deleted', 'event'), deleteEvent);
+router.post('/events', authMiddleware, roleMiddleware(STAFF), eventRules, handleValidation, audit('event.create', 'event'), createEvent);
+router.put('/events/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...updateEventRules], handleValidation, audit('event.update', 'event'), updateEvent);
+router.patch('/events/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události')], handleValidation, audit('event.cancel', 'event'), cancelEvent);
+router.delete('/events/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'události')], handleValidation, audit('event.delete', 'event'), deleteEvent);
 router.get('/news', authMiddleware, roleMiddleware(STAFF), listNews);
 router.post('/news', authMiddleware, roleMiddleware(STAFF), newsRules, handleValidation, audit('news.created', 'news'), createNews);
 router.put('/news/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'článku'), ...updateNewsRules], handleValidation, audit('news.updated', 'news'), updateNews);

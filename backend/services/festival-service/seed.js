@@ -4,6 +4,7 @@ const Performer = require('./src/models/Performer');
 const Merchant = require('./src/models/Merchant');
 const Event = require('./src/models/Event');
 const News = require('./src/models/News');
+const { getFestivalConfig } = require('./src/config/festival');
 
 // Diakritika se odstraní, ať je slug čitelný (Přednáška -> prednaska).
 const slugify = (value) =>
@@ -15,9 +16,20 @@ const slugify = (value) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-// Oficiální rozsah festivalu ConCrunch 2026: 15.–17. 10.
-const FESTIVAL_DAYS = ['2026-10-15', '2026-10-16', '2026-10-17'];
-const [D1, D2, D3] = FESTIVAL_DAYS;
+const { startDate, endDate } = getFestivalConfig();
+const festivalDays = [];
+const currentFestivalDate = new Date(`${startDate}T00:00:00.000Z`);
+const lastFestivalDate = new Date(`${endDate}T00:00:00.000Z`);
+while (currentFestivalDate <= lastFestivalDate) {
+  festivalDays.push(currentFestivalDate.toISOString().slice(0, 10));
+  currentFestivalDate.setUTCDate(currentFestivalDate.getUTCDate() + 1);
+}
+const [D1, D2, D3] = [
+  festivalDays[0],
+  festivalDays[Math.floor((festivalDays.length - 1) / 2)],
+  festivalDays[festivalDays.length - 1]
+];
+const festivalYear = startDate.slice(0, 4);
 
 // Festival používá pouze tři tagy. Všechny jsou typu "general", takže je admin nabízí u akcí,
 // účinkujících i míst/vendorů (dřív je formuláře filtrovaly podle typu a část tagů nebyla vidět).
@@ -144,15 +156,15 @@ async function seedFestival({ adminUserId, organizerUserId }) {
     });
   }
 
-  // --- Program (15.–17. 10.) ---
+  // --- Program ---
   const ev = (day, startTime, endTime, location, title, tag, performers, description, extra = {}) => ({
     title, day, startTime, endTime, location, status: 'published',
     tagIds: [tag], performerIds: performers, description, ...extra
   });
 
   const events = [
-    // Čtvrtek 15. 10.
-    ev(D1, '09:30', '10:00', 'Hala A', 'Slavnostní zahájení ConCrunch 2026', T.other, [P.aster], 'Zahájení festivalu, představení programu a krátká fantasy scénka pro všechny návštěvníky.'),
+    // První den
+    ev(D1, '09:30', '10:00', 'Hala A', `Slavnostní zahájení ConCrunch ${festivalYear}`, T.other, [P.aster], 'Zahájení festivalu, představení programu a krátká fantasy scénka pro všechny návštěvníky.'),
     ev(D1, '10:00', '11:00', 'Hala A', 'Rytířská bitva v podsvětí', T.other, [P.aster], 'Přivítejte fantasy show s interaktivním dobrodružstvím a kostýmovou výpravou.'),
     ev(D1, '11:30', '12:30', 'Přednáškový sál', 'Přednáška: Jak vzniká deskovka od nápadu po krabici', T.lecture, [P.lenka], 'Prototypy, testování, ilustrace i výroba. Vše, co se děje, než hra skončí na pultu obchodu.'),
     ev(D1, '12:00', '13:30', 'Workshop Studio', 'Workshop: Malování miniatur pro začátečníky', T.workshop, [P.krystof], 'Naučíte se základní techniky malování figurek. Barvy a štětce jsou k dispozici na místě.'),
@@ -162,7 +174,7 @@ async function seedFestival({ adminUserId, organizerUserId }) {
     ev(D1, '17:00', '18:00', 'Přednáškový sál', 'Přednáška: Pixel art a retro estetika v moderních hrách', T.lecture, [P.vojta], 'Proč se pixely vrací a jak s malým rozpočtem vytvořit hru, která vypadá výrazně.'),
     ev(D1, '19:00', '20:30', 'Hala A', 'Večerní koncert: Kolektiv Tavírna', T.other, [P.tavirna], 'Hospodské fantasy písně, u kterých se zpívá celý sál.'),
 
-    // Pátek 16. 10.
+    // Prostřední den
     ev(D2, '10:00', '11:30', 'Hala A', 'Workshop: Stage combat a bezpečný LARP', T.workshop, [P.gorn], 'Základy bezpečného souboje se zbraněmi z pěny. Nutné je pohodlné oblečení.'),
     ev(D2, '11:00', '12:30', 'Workshop Studio', 'Workshop: Rychlý start do deskových her', T.workshop, [P.krystof], 'Praktický workshop pro hráče i začátečníky v příznivém prostředí.'),
     ev(D2, '12:00', '13:00', 'Přednáškový sál', 'Přednáška: Od herní jam ke Steamu', T.lecture, [P.vojta], 'Příběh první indie hry: co se povedlo, co se nepovedlo a co bych příště udělal jinak.'),
@@ -173,7 +185,7 @@ async function seedFestival({ adminUserId, organizerUserId }) {
     ev(D2, '18:00', '19:00', 'Náměstí před hlavní halou', 'Speciální cosplay walk', T.other, [P.aster], 'Vystoupení a pomalý průchod s kostýmy v rámci večerního programu.', { status: 'cancelled', cancellationReason: 'Silný déšť a technické omezení' }),
     ev(D2, '19:30', '21:00', 'Hala A', 'Cosplay soutěž', T.other, [P.tereza, P.aster], 'Soutěž o nejlepší kostým a nejlepší rekvizitu. Přihlášení u vstupu do haly.'),
 
-    // Sobota 17. 10.
+    // Poslední den
     ev(D3, '10:00', '11:30', 'Workshop Studio', 'Workshop: První hra za hodinu', T.workshop, [P.vojta], 'Ve zjednodušeném enginu si složíte jednoduchou hru. Stačí vlastní notebook.'),
     ev(D3, '10:30', '12:00', 'Deskoherna', 'Rodinný deskoherní turnaj', T.other, [P.krystof], 'Turnaj pro děti i dospělé v jednoduchých hrách. Vítěz získá cenu od partnerů festivalu.'),
     ev(D3, '11:00', '12:00', 'Přednáškový sál', 'Přednáška: Hudba ve hrách a filmech', T.lecture, [P.nova], 'Jak funguje adaptivní hudba, proč nás fanfáry zvedají ze židle a jak vznikají zvuky ze sci-fi.'),
@@ -206,8 +218,8 @@ async function seedFestival({ adminUserId, organizerUserId }) {
   });
 
   await ensureNews({
-    title: 'ConCrunch letos trvá tři dny',
-    content: 'Festival ConCrunch 2026 proběhne 15.–17. října. Přibyl sobotní den s finálovou bitvou, rodinným turnajem a závěrečnou party.',
+    title: `ConCrunch ${festivalYear}`,
+    content: `Termín festivalu ConCrunch je ${startDate} až ${endDate}.`,
     status: 'published',
     publishedAt: new Date(),
     authorId: organizerUserId

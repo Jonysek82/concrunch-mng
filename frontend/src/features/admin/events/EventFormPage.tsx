@@ -1,17 +1,17 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/api/client';
-import { createEvent, getEventsAdmin, updateEvent } from '@/api/events';
+import { createEvent, getEventsAdmin, getFestivalConfig, updateEvent } from '@/api/events';
 import { getPerformersAdmin, getTags } from '@/api/catalog';
 import { Card } from '@/components/ui/Card';
 import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
 import { TagPicker } from '@/components/ui/TagPicker';
-import { FESTIVAL_FIRST_DAY, FESTIVAL_LAST_DAY } from '@/lib/config';
+import { formatFestivalDateRange } from '@/lib/festival';
 import { buttonClass, Field, FormMessage, inputClass, RequiredNote } from '@/components/ui/FormField';
-import { eventSchema, type EventFormValues } from './eventSchema';
+import { createEventSchema, type EventFormValues } from './eventSchema';
 
 const defaultValues: EventFormValues = {
   title: '',
@@ -36,6 +36,11 @@ export function EventFormPage() {
     queryFn: getEventsAdmin,
     enabled: isEdit,
   });
+  const festivalConfig = useQuery({ queryKey: ['festival-config'], queryFn: getFestivalConfig });
+  const validationSchema = useMemo(
+    () => createEventSchema(festivalConfig.data?.startDate, festivalConfig.data?.endDate),
+    [festivalConfig.data?.startDate, festivalConfig.data?.endDate],
+  );
 
   const existing = eventsQuery.data?.find((e) => e._id === id);
 
@@ -48,7 +53,7 @@ export function EventFormPage() {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<EventFormValues>({ resolver: zodResolver(eventSchema), defaultValues });
+  } = useForm<EventFormValues>({ resolver: zodResolver(validationSchema), defaultValues });
 
   useEffect(() => {
     if (existing) {
@@ -97,7 +102,12 @@ export function EventFormPage() {
 
   // Zrušenou akci nelze upravovat – zrušení řeší samostatný proces (US5) a úprava ho nesmí obejít.
   const isCancelled = existing?.status === 'cancelled';
-  const busy = mutation.isPending || (isEdit && eventsQuery.isLoading) || isCancelled;
+  const busy =
+    mutation.isPending ||
+    festivalConfig.isLoading ||
+    !festivalConfig.data ||
+    (isEdit && eventsQuery.isLoading) ||
+    isCancelled;
 
   return (
     <>
@@ -108,6 +118,13 @@ export function EventFormPage() {
         </Link>
       </div>
       <Card className="max-w-2xl">
+        {festivalConfig.error && (
+          <div className="mb-4">
+            <FormMessage kind="error">
+              Termín festivalu se nepodařilo načíst. {festivalConfig.error.message}
+            </FormMessage>
+          </div>
+        )}
         <form
           noValidate
           onSubmit={handleSubmit(onSubmit)}
@@ -127,8 +144,25 @@ export function EventFormPage() {
           <Field label="Popis" required error={errors.description?.message}>
             <textarea rows={4} className={inputClass} disabled={busy} aria-required="true" {...register('description')} />
           </Field>
-          <Field label="Datum" required error={errors.day?.message} hint="Festival probíhá 15.–17. 10. 2026">
-            <input type="date" min={FESTIVAL_FIRST_DAY} max={FESTIVAL_LAST_DAY} className={inputClass} disabled={busy} aria-required="true" {...register('day')} />
+          <Field
+            label="Datum"
+            required
+            error={errors.day?.message}
+            hint={
+              festivalConfig.data
+                ? `Festival probíhá ${formatFestivalDateRange(festivalConfig.data)}`
+                : 'Načítání termínu festivalu…'
+            }
+          >
+            <input
+              type="date"
+              min={festivalConfig.data?.startDate}
+              max={festivalConfig.data?.endDate}
+              className={inputClass}
+              disabled={busy}
+              aria-required="true"
+              {...register('day')}
+            />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Začátek" required error={errors.startTime?.message}>

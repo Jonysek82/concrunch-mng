@@ -17,8 +17,7 @@
     "start:festival": "node services/festival-service/src/server.js",
     "start:audit": "node services/audit-service/src/server.js",
     "test": "node --test",
-    "seed": "node seed.js",
-    "migrate:legacy": "node scripts/migrate-legacy.js"
+    "seed": "node seed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

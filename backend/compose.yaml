@@ -60,6 +60,8 @@ services:
       NODE_ENV: production
       FESTIVAL_PORT: 5002
       FESTIVAL_MONGODB_URI: mongodb://mongo:27017/concrunch_festival
+      FESTIVAL_START_DATE: ${FESTIVAL_START_DATE:?Set FESTIVAL_START_DATE in backend/.env}
+      FESTIVAL_END_DATE: ${FESTIVAL_END_DATE:?Set FESTIVAL_END_DATE in backend/.env}
       IDENTITY_SERVICE_URL: http://identity:5001
       AUDIT_SERVICE_URL: http://audit:5003
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN in backend/.env}

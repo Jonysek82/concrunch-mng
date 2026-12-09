@@ -1,6 +1,13 @@
 import { api, ApiError, apiDelete, apiPost, apiPut } from './client';
 import type { ApiEvent, EventInput } from '@/types/api';
 
+export interface FestivalConfig {
+  startDate: string;
+  endDate: string;
+}
+
+export const getFestivalConfig = () => api<FestivalConfig>('/events/config');
+
 /**
  * Veřejný program. Backend (GET /api/events) vrací akce ve stavu published i cancelled,
  * v programu pro návštěvníky se ale zobrazují jen zveřejněné – koncepty backend nevrací

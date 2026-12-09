@@ -48,7 +48,7 @@ const createApp = () => {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
       return res.status(400).json({ message: 'Invalid audit event' });
     }
-    const { actorId, actorRole, action, entityType, entityId = '', changedFields = [], requestId } = req.body;
+    const { actorId, actorRole, action, entityType, entityId = '', changedFields = [], changes = [], requestId } = req.body;
     if (
       typeof actorId !== 'string' || !actorId ||
       typeof actorRole !== 'string' || !actorRole ||
@@ -56,6 +56,7 @@ const createApp = () => {
       typeof entityType !== 'string' || !entityType ||
       typeof entityId !== 'string' ||
       !Array.isArray(changedFields) || changedFields.some((field) => typeof field !== 'string') ||
+      !Array.isArray(changes) ||
       typeof requestId !== 'string' || !requestId
     ) {
       return res.status(400).json({ message: 'Invalid audit event' });
@@ -69,6 +70,7 @@ const createApp = () => {
         entityType,
         entityId,
         changedFields,
+        changes,
         requestId
       });
       res.status(201).json({ id: entry._id });

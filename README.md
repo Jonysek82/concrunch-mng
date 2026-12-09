@@ -1,10 +1,8 @@
 # ConCrunch Manager
 
-ConCrunch Manager is a web application for managing a festival program and related content.
+ConCrunch Manager is a web application for managing and presenting a festival program and related content.
 
-The application includes a public section for festival visitors and an administration section for organizers and administrators.
-
-The project is being developed as a semester MVP, with individual frontend and backend features implemented gradually according to the project plan.
+It contains a public section for visitors and an administration section for organizers and administrators.
 
 ---
 
@@ -28,8 +26,8 @@ The project is being developed as a semester MVP, with individual frontend and b
 
 ### Authentication and Authorization
 
-- Google Authentication
-- User roles and API authorization
+- Username/password authentication and optional Google sign-in
+- Visitor, organizer, and administrator roles
 
 ### Development Tools
 
@@ -57,7 +55,6 @@ concrunch-mng/
 │   │   ├── types/
 │   │   └── index.css
 │   │
-│   ├── .gitignore
 │   ├── index.html
 │   ├── package.json
 │   ├── package-lock.json
@@ -71,6 +68,9 @@ concrunch-mng/
 │   │   └── audit-service/
 │   ├── shared/
 │   ├── scripts/
+│   │   └── dev.js
+│   ├── test/
+│   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── compose.yaml
 │   ├── .env.example
@@ -78,6 +78,7 @@ concrunch-mng/
 │   ├── package-lock.json
 │   └── seed.js
 │
+├── .gitignore
 └── README.md
 ```
 
@@ -85,7 +86,7 @@ concrunch-mng/
 
 ## Frontend
 
-The frontend application is built with React, Vite, and TypeScript.
+The frontend application is built with React, Vite, and TypeScript. Its development server is normally available at `http://localhost:5173`.
 
 ### Main Parts
 
@@ -94,10 +95,10 @@ The frontend application is built with React, Vite, and TypeScript.
 - `components/` – shared UI and layout components
 - `features/` – individual functional areas of the application
 - `hooks/` – custom React hooks
-- `lib/` – utility functions and temporary data
+- `lib/` – shared utilities and configuration
 - `types/` – TypeScript data types
 
-The frontend is gradually being developed to include both the public festival application and the administration interface.
+The frontend includes the public program, event details, news and catalog, plus login, account, and administration pages.
 
 ---
 
@@ -105,26 +106,25 @@ The frontend is gradually being developed to include both the public festival ap
 
 The backend runs four independent Node.js processes:
 
-- **API Gateway** – public entry point on port `5000`; routes existing `/api` paths without changing the frontend contract.
-- **Identity Service** – authentication, Google registration, users, roles, and organizer requests; owns `concrunch_identity`.
+- **API Gateway** – public entry point on port `5000`; forwards API requests to the owning service.
+- **Identity Service** – username/password and optional Google sign-in, users, roles, and organizer requests; owns `concrunch_identity`.
 - **Festival Service** – events, performers, merchants, news, and tags; owns `concrunch_festival`.
 - **Audit Service** – stores audit records in `concrunch_audit`; administrators can read them through `GET /api/audit?limit=100` (maximum 200 records per request).
 
-The three services own separate MongoDB databases. Identity and Festival services send audit records to the Audit Service through a private endpoint. Services do not access each other's collections.
+The Identity, Festival, and Audit services each use a separately configured MongoDB database. Identity and Festival send audit records to the Audit Service through a private endpoint. Services do not access each other's collections.
 
-The gateway forwards `/api/auth` and `/api/users` to Identity, festival-content routes and `/api/admin` to Festival, and `/api/audit` to Audit. The frontend continues to use `http://localhost:5000/api`.
+The gateway forwards `/api/auth` and `/api/users` to Identity, festival-content routes (including `/api/admin`) to Festival, and `/api/audit` to Audit. The frontend uses `/api` by default; Vite proxies it to `http://localhost:5000` during local development. Set `VITE_API_URL` to an absolute API base URL when the frontend and gateway are hosted separately.
 
 ---
 
 ## Main Application Areas
 
-The project gradually implements the following areas:
+Implemented application areas include:
 
 - festival program
 - events
-- venues
+- places/vendors (stored as merchants)
 - performers
-- vendors
 - news
 - tags
 - authentication and authorization
@@ -132,19 +132,21 @@ The project gradually implements the following areas:
 - public API
 - audit log
 
+There is no standalone venue entity: an event's location is stored as text, while catalog places/vendors are merchant records.
+
 ---
 
 ## Local Development
 
 ### Requirements
 
-The following tools are required to run the project locally:
+For local development, use:
 
-- Node.js
+- Node.js 18 or newer
 - npm
-- Git
-- MongoDB
-- Docker and Docker Compose (optional, for the containerized local stack)
+- MongoDB, or Docker and Docker Compose for the containerized stack
+
+Git is needed to clone the repository.
 
 ---
 
@@ -172,10 +174,14 @@ npm install
 npm run dev
 ```
 
-The development server is normally available at:
+Run the backend separately in another terminal; the frontend's Vite proxy expects the gateway on port `5000`.
 
-```text
-http://localhost:5173
+The frontend defaults to the relative API URL `/api`. In local development, the Vite proxy forwards API requests to the backend gateway at `http://localhost:5000`. For another deployment layout, set `VITE_API_URL` before building the frontend.
+
+To run the production type-check and build:
+
+```bash
+npm run build
 ```
 
 ---
@@ -203,7 +209,9 @@ based on:
 backend/.env.example
 ```
 
-Copy `.env.example` to `.env`. Configure the Google client ID and replace the example JWT and internal-service secrets before deploying. Do not commit real passwords, API keys, tokens, or secrets.
+Copy `.env.example` to `.env`. Replace the example JWT and internal-service secrets before deploying. Google sign-in is optional; set `GOOGLE_CLIENT_ID` if it is required. Do not commit real passwords, API keys, tokens, or secrets.
+
+Set `FESTIVAL_START_DATE` and `FESTIVAL_END_DATE` in `backend/.env` to the inclusive dates of the current edition (`YYYY-MM-DD`). Both values are required; the Festival service will not start if they are missing, malformed, or in the wrong order. It exposes the range to the frontend at `GET /api/events/config`, and event creation and editing use that same range. Update both values when setting up a new edition. The frontend reads the range from the API, so it does not need a separate build-time date setting.
 
 ### Running the Backend
 
@@ -225,7 +233,7 @@ http://localhost:5000/api
 
 `npm run dev` starts the gateway and all three services. You can also start a service individually using `npm run dev:gateway`, `npm run dev:identity`, `npm run dev:festival`, or `npm run dev:audit`.
 
-For a containerized local setup, run from `backend/`:
+For a containerized local setup, first fill in the required values in `backend/.env`, then run from `backend/`:
 
 ```bash
 docker compose --env-file .env up --build
@@ -233,21 +241,31 @@ docker compose --env-file .env up --build
 
 Only the gateway is exposed on port `5000`; the services and MongoDB remain on the internal Compose network.
 
+### Tests
+
+Run the backend test suite from `backend/`:
+
+```bash
+npm test
+```
+
 ---
 
 ## Database
 
-MongoDB stores service-owned data in three databases on the local server:
+The application uses three service-owned databases. The default names are:
 
 - `concrunch_identity` – users and authentication
 - `concrunch_festival` – events, performers, merchants, news, and tags
 - `concrunch_audit` – audit records
 
-To copy existing data from the old `concrunch_manager` database, set `LEGACY_MONGODB_URI` and run `npm run migrate:legacy` from `backend/`. The migration is non-destructive and does not overwrite records already in a target database. Run `npm run seed` if development seed data is needed.
+The local `.env.example` and Docker Compose configuration use these names. Connection URIs can be changed for other MongoDB deployments.
+
+To create development seed users and festival content, run `npm run seed` from `backend/` after configuring `.env` and starting MongoDB. The seed command writes to the identity and festival databases; it does not seed audit data. It uses `SEED_ADMIN_*` and `SEED_ORGANIZER_*` credentials, whose example defaults must not be used in a real deployment. Do not run the seed command against production data.
 
 ## Cloud deployment
 
-Deploy the backend image as separate service instances using the corresponding `npm run start:*` command. Configure each service's MongoDB URI and internal service URLs, and expose only the API Gateway publicly. Use a managed MongoDB deployment and production secrets; do not use development values from `.env.example`.
+The backend Docker image can run the gateway or any individual service by overriding its command. For a multi-service deployment, run the gateway, Identity, Festival, and Audit as separate processes. Configure the MongoDB URI for each owning service, internal service URLs, the required festival date range, and production secrets. Expose only the API Gateway publicly. Use a managed MongoDB deployment; do not use the example development credentials or secrets from `.env.example`.
 
 For an Internet-hosted gateway, set the frontend API URL to `https://<public-gateway-host>/api`.
 
@@ -360,8 +378,4 @@ Once a complete area of work is finished, the working branch can be merged into 
 
 ## Project Status
 
-The project is currently under development.
-
-Frontend and backend functionality is being implemented gradually across individual sprints. Some parts of the application are therefore currently only prepared or still in progress.
-
-The goal of the project is to create a functional MVP application for managing and presenting a festival program.
+The project is an MVP under active development. Current functionality includes the public program, event details, news and catalog, account and authentication flows, event/content administration, organizer requests, tag management, and an administrator audit log. See `frontend/src/app/router.tsx` for UI routes and the services' `src/routes/` directories for API routes.

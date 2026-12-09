@@ -2,6 +2,11 @@ import { api, apiDelete, apiPost, apiPut } from './client';
 import type { ApiMerchant, ApiPerformer, ApiTag, MerchantInput, PerformerInput } from '@/types/api';
 
 export const getTags = () => api<ApiTag[]>('/tags');
+export const createTag = (input: { name: string; type: string; color: string }) =>
+  apiPost<ApiTag>('/tags', input);
+export const updateTag = (id: string, input: { name: string; type: string; color: string }) =>
+  apiPut<ApiTag>(`/tags/${id}`, input);
+export const deleteTag = (id: string) => apiDelete<{ message: string }>(`/tags/${id}`);
 
 // Veřejné seznamy (jen zveřejněné záznamy, tagy populované)
 export const getPerformers = () => api<ApiPerformer[]>('/performers');

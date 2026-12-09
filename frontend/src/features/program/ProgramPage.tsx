@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getProgram } from '@/api/events';
+import { getFestivalConfig, getProgram } from '@/api/events';
 import { FormMessage } from '@/components/ui/FormField';
 import { PageTitle } from '@/components/ui/PageTitle';
 import { PillTabs } from '@/components/ui/PillTabs';
@@ -12,6 +12,7 @@ import { defaultDayId, getFestivalDays, toProgramItem } from './mapEvent';
 
 export function ProgramPage() {
   const program = useQuery({ queryKey: ['events'], queryFn: getProgram });
+  const festivalConfig = useQuery({ queryKey: ['festival-config'], queryFn: getFestivalConfig });
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
@@ -22,7 +23,7 @@ export function ProgramPage() {
     [events, selectedTags],
   );
 
-  const days = useMemo(() => getFestivalDays(items), [items]);
+  const days = useMemo(() => getFestivalDays(items, festivalConfig.data), [items, festivalConfig.data]);
   const dayId = days.some((d) => d.id === selectedDay) ? selectedDay! : defaultDayId(days);
   const dayItems = items.filter((i) => i.dayId === dayId);
 
@@ -39,6 +40,11 @@ export function ProgramPage() {
       {program.isError && (
         <FormMessage kind="error">
           Program se nepodařilo načíst. {program.error.message}
+        </FormMessage>
+      )}
+      {festivalConfig.isError && (
+        <FormMessage kind="error">
+          Termín festivalu se nepodařilo načíst. {festivalConfig.error.message}
         </FormMessage>
       )}
 

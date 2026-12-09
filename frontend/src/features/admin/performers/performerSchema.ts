@@ -1,6 +1,16 @@
 import { z } from 'zod';
 
-const optionalUrl = z.string().trim().url('Zadejte platnou URL adresu').or(z.literal(''));
+const optionalUrl = z
+  .string()
+  .trim()
+  .refine((value) => value === '' || (() => {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  })(), 'Zadejte platnou URL adresu');
 
 // Společný formulář pro Performer (POST /api/performers) a Merchant (POST /api/merchants).
 export const performerSchema = z.object({
