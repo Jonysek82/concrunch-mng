@@ -30,6 +30,11 @@ const [D1, D2, D3] = [
   festivalDays[festivalDays.length - 1]
 ];
 const festivalYear = startDate.slice(0, 4);
+// 2026-10-15 -> "15. 10." (lidsky čitelné datum pro texty, které uvidí návštěvníci)
+const czDate = (value) => {
+  const [, month, day] = value.split('-').map(Number);
+  return `${day}. ${month}.`;
+};
 
 // Festival používá pouze tři tagy. Všechny jsou typu "general", takže je admin nabízí u akcí,
 // účinkujících i míst/vendorů (dřív je formuláře filtrovaly podle typu a část tagů nebyla vidět).
@@ -219,7 +224,7 @@ async function seedFestival({ adminUserId, organizerUserId }) {
 
   await ensureNews({
     title: `ConCrunch ${festivalYear}`,
-    content: `Termín festivalu ConCrunch je ${startDate} až ${endDate}.`,
+    content: `Termín festivalu ConCrunch ${festivalYear} je ${czDate(startDate)} až ${czDate(endDate)}`,
     status: 'published',
     publishedAt: new Date(),
     authorId: organizerUserId

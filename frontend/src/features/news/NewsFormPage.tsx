@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createNews, getNewsAdmin, updateNews } from '@/api/news';
 import { Card } from '@/components/ui/Card';
-import { buttonClass, Field, FormMessage, inputClass } from '@/components/ui/FormField';
-import type { NewsInput } from '@/types/api';
+import { buttonClass, Field, FormMessage, inputClass, RequiredNote } from '@/components/ui/FormField';
+import { newsSchema, type NewsFormValues } from './newsSchema';
+
+const defaultValues: NewsFormValues = { title: '', content: '', status: 'draft' };
 
 export function NewsFormPage() {
   const { id } = useParams();
@@ -18,12 +21,15 @@ export function NewsFormPage() {
     queryFn: getNewsAdmin,
     enabled: isEdit,
   });
-
   const existing = newsQuery.data?.find((n) => n._id === id);
+  const notFound = isEdit && newsQuery.isSuccess && !existing;
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<NewsInput>({
-    defaultValues: { title: '', content: '', status: 'published' },
-  });
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<NewsFormValues>({ resolver: zodResolver(newsSchema), defaultValues });
 
   useEffect(() => {
     if (existing) {
@@ -32,13 +38,15 @@ export function NewsFormPage() {
   }, [existing, reset]);
 
   const mutation = useMutation({
-    mutationFn: (data: NewsInput) => (isEdit && id ? updateNews(id, data) : createNews(data)),
+    mutationFn: (data: NewsFormValues) => (id ? updateNews(id, data) : createNews(data)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['news-admin'] });
       queryClient.invalidateQueries({ queryKey: ['news'] });
       navigate('/admin/novinky');
     },
   });
+
+  const busy = mutation.isPending || (isEdit && newsQuery.isLoading) || notFound;
 
   return (
     <>
@@ -49,21 +57,42 @@ export function NewsFormPage() {
         </Link>
       </div>
       <Card className="max-w-2xl">
-        <form onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
-          <Field label="Nadpis" error={errors.title?.message}>
-            <input className={inputClass} {...register('title', { required: 'Nadpis je povinný' })} />
+        {newsQuery.error && (
+          <div className="mb-4">
+            <FormMessage kind="error">Novinku se nepodařilo načíst. {newsQuery.error.message}</FormMessage>
+          </div>
+        )}
+        {notFound && (
+          <div className="mb-4">
+            <FormMessage kind="error">Novinka nebyla nalezena, možná už byla smazána.</FormMessage>
+          </div>
+        )}
+        <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
+          <RequiredNote />
+          <Field label="Nadpis" required error={errors.title?.message}>
+            <input className={inputClass} disabled={busy} aria-required="true" {...register('title')} />
           </Field>
-          <Field label="Text novinky" error={errors.content?.message}>
-            <textarea rows={5} className={inputClass} {...register('content', { required: 'Obsah je povinný' })} />
+          <Field label="Text novinky" required error={errors.content?.message}>
+            <textarea
+              rows={8}
+              className={inputClass}
+              disabled={busy}
+              aria-required="true"
+              {...register('content')}
+            />
           </Field>
-          <Field label="Stav">
-            <select className={inputClass} {...register('status')}>
-              <option value="published">Publikováno</option>
+          <Field
+            label="Stav"
+            error={errors.status?.message}
+            hint="Koncept vidí jen organizátoři; publikovaná novinka se zobrazí návštěvníkům."
+          >
+            <select className={inputClass} disabled={busy} {...register('status')}>
               <option value="draft">Koncept</option>
+              <option value="published">Publikováno</option>
             </select>
           </Field>
           {mutation.error && <FormMessage kind="error">{mutation.error.message}</FormMessage>}
-          <button type="submit" className={`${buttonClass} self-start`} disabled={mutation.isPending}>
+          <button type="submit" className={`${buttonClass} self-start`} disabled={busy}>
             {mutation.isPending ? 'Ukládám...' : isEdit ? 'Uložit změny' : 'Vytvořit novinku'}
           </button>
         </form>

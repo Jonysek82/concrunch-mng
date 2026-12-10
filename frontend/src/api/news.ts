@@ -1,6 +1,8 @@
 import { api, apiDelete, apiPost, apiPut } from './client';
 import type { ApiNews, NewsInput } from '@/types/api';
 
+/** Veřejné novinky (jen publikované, od nejnovějších). */
+export const getNews = () => api<ApiNews[]>('/news');
 export const getNewsAdmin = () => api<ApiNews[]>('/news/admin');
 export const createNews = (input: NewsInput) => apiPost<ApiNews>('/news', input);
 export const updateNews = (id: string, input: Partial<NewsInput>) =>

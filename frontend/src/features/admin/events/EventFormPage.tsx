@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,6 +11,7 @@ import { CheckboxGroup } from '@/components/ui/CheckboxGroup';
 import { TagPicker } from '@/components/ui/TagPicker';
 import { formatFestivalDateRange } from '@/lib/festival';
 import { buttonClass, Field, FormMessage, inputClass, RequiredNote } from '@/components/ui/FormField';
+import { CancelEventDialog } from './CancelEventDialog';
 import { createEventSchema, type EventFormValues } from './eventSchema';
 
 const defaultValues: EventFormValues = {
@@ -43,6 +44,7 @@ export function EventFormPage() {
   );
 
   const existing = eventsQuery.data?.find((e) => e._id === id);
+  const [showCancel, setShowCancel] = useState(false);
 
   const performers = useQuery({ queryKey: ['performers-admin'], queryFn: getPerformersAdmin });
   const tags = useQuery({ queryKey: ['tags'], queryFn: getTags });
@@ -225,7 +227,29 @@ export function EventFormPage() {
             {mutation.isPending ? 'Ukládám...' : isEdit ? 'Uložit změny' : 'Vytvořit akci'}
           </button>
         </form>
+        {existing?.status === 'published' && (
+          <div className="mt-6 border-t border-border pt-4">
+            <h2 className="text-sm font-bold">Zrušení akce</h2>
+            <p className="mt-1 text-xs text-muted">
+              Zrušená akce zůstane v programu označená a nepůjde ji dál upravovat.
+            </p>
+            <button
+              type="button"
+              className="mt-2 rounded-lg border border-red-500/60 px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10"
+              onClick={() => setShowCancel(true)}
+            >
+              Zrušit akci
+            </button>
+          </div>
+        )}
       </Card>
+      {showCancel && existing && (
+        <CancelEventDialog
+          eventId={existing._id}
+          eventTitle={existing.title}
+          onClose={() => setShowCancel(false)}
+        />
+      )}
     </>
   );
 }

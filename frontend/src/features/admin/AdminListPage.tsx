@@ -2,11 +2,16 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { FormMessage } from '@/components/ui/FormField';
+import { useAuth } from '@/features/auth/AuthContext';
 
 export interface AdminRow {
   id: string;
   cells: ReactNode[];
   editTo?: string;
+  /** Další akce řádku (např. Zrušit), zobrazí se za Upravit. */
+  actions?: ReactNode;
+  /** Skryje tlačítko Smazat u tohoto řádku (např. zveřejněná akce se maže až po zrušení). */
+  hideDelete?: boolean;
 }
 
 interface Props {
@@ -38,6 +43,9 @@ export function AdminListPage({
   deletingId,
   filter,
 }: Props) {
+  // Backend dovoluje mazání jen správci (organizátor by dostal 403), proto tlačítko ostatním neukazujeme.
+  const { hasRole } = useAuth();
+  const canDelete = Boolean(onDelete) && hasRole('admin');
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
@@ -93,7 +101,8 @@ export function AdminListPage({
                         Upravit
                       </Link>
                     )}
-                    {onDelete && (
+                    {row.actions}
+                    {canDelete && onDelete && !row.hideDelete && (
                       <button
                         type="button"
                         disabled={deletingId === row.id}

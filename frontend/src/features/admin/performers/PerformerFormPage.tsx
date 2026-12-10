@@ -120,20 +120,22 @@ export function PerformerFormPage() {
       queryClient.invalidateQueries({
         queryKey: [v.type === 'vendor' ? 'merchants' : 'performers-admin'],
       });
-      setSuccessMessage(v.type === 'vendor' || isMerchantRoute ? 'Místo / vendor byl vytvořen' : 'Účinkující byl vytvořen');
+      const subject = v.type === 'vendor' || isMerchantRoute ? 'Místo / vendor' : 'Účinkující';
+      setSuccessMessage(isEdit ? `${subject}: změny byly uloženy` : `${subject} byl vytvořen`);
       window.setTimeout(() => {
         navigate(v.type === 'vendor' || isMerchantRoute ? '/admin/mista' : '/admin/ucinkujici');
       }, 800);
     },
   });
 
-  // Všechny tagy jsou společné pro akce, účinkující i vendory (dřív se filtrovaly podle typu a část nebyla vidět).
-  const allTags = [...(tags.data ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+  // Tagy přicházejí z getTags už seřazené podle české abecedy. Nabízíme tagy vhodného typu a k nim
+  // i už přiřazené tagy jiného typu (backend je při uložení odmítne, uživatel je tak musí moct odebrat).
+  const allTags = tags.data ?? [];
   const allowedTypes = isVendor ? new Set(['merchant', 'general']) : new Set(['performer', 'general']);
   const assignedIds = new Set(watch('tagIds'));
-  const availableTags = allTags.filter((tag) =>
-    allowedTypes.has(tag.type) || assignedIds.has(tag._id),
-  );
+  const availableTags = allTags.filter((tag) => allowedTypes.has(tag.type) || assignedIds.has(tag._id));
+  const foreignIds = new Set(allTags.filter((tag) => !allowedTypes.has(tag.type)).map((tag) => tag._id));
+  const hasForeignSelected = availableTags.some((tag) => foreignIds.has(tag._id) && assignedIds.has(tag._id));
   const busy =
     mutation.isPending ||
     (isEdit && (isMerchantRoute ? merchantsQuery.isLoading : performersQuery.isLoading));
@@ -216,10 +218,26 @@ export function PerformerFormPage() {
                 disabled={busy}
                 isLoading={tags.isLoading}
                 error={tags.error ? 'Tagy se nepodařilo načíst' : undefined}
-                empty="Zatím nejsou vytvořené tagy."
+                foreignIds={foreignIds}
+                empty={
+                  allTags.length > 0 ? (
+                    <>
+                      Pro tento typ zatím nejsou žádné tagy.{' '}
+                      <Link to="/admin/tagy" className="text-accent underline">
+                        Vytvořit tag
+                      </Link>
+                    </>
+                  ) : undefined
+                }
               />
             )}
           />
+          {hasForeignSelected && (
+            <FormMessage kind="error">
+              Některé přiřazené tagy jsou jiného typu (označené „jiný typ“). Odškrtněte je, jinak se
+              změny nepodaří uložit.
+            </FormMessage>
+          )}
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" disabled={busy} {...register('published')} />
             Zveřejnit v katalogu
