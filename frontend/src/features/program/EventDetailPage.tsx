@@ -6,7 +6,7 @@ import { getProgramEvent } from '@/api/events';
 import { Avatar } from '@/components/ui/Avatar';
 import { Card } from '@/components/ui/Card';
 import { FormMessage } from '@/components/ui/FormField';
-import { EventTypeLabel } from './EventTypeLabel';
+import { CancelledBadge, EventTypeLabel } from './EventTypeLabel';
 import { longDayLabel, toProgramItem } from './mapEvent';
 
 const isNotFound = (err: unknown) => err instanceof ApiError && (err.status === 404 || err.status === 400);
@@ -51,8 +51,21 @@ export function EventDetailPage() {
 
       {event.isSuccess && (
         <article>
-          <EventTypeLabel type={event.data.type} />
-          <h1 className="mt-1 text-2xl font-bold">{event.data.title}</h1>
+          <div className="flex items-center gap-2">
+            <EventTypeLabel type={event.data.type} />
+            {event.data.cancelled && <CancelledBadge />}
+          </div>
+          <h1 className={`mt-1 text-2xl font-bold ${event.data.cancelled ? 'text-muted line-through' : ''}`}>
+            {event.data.title}
+          </h1>
+          {event.data.cancelled && (
+            <div className="mt-3">
+              <FormMessage kind="error">
+                Tato akce byla zrušena.
+                {event.data.cancellationReason ? ` Důvod: ${event.data.cancellationReason}` : ''}
+              </FormMessage>
+            </div>
+          )}
 
           <ul className="mt-3 flex flex-col gap-1.5 text-sm text-muted">
             <li className="flex items-center gap-1.5">

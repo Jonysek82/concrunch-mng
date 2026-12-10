@@ -1,7 +1,9 @@
 import { api, apiDelete, apiPost, apiPut } from './client';
 import type { ApiMerchant, ApiPerformer, ApiTag, MerchantInput, PerformerInput } from '@/types/api';
 
-export const getTags = () => api<ApiTag[]>('/tags');
+/** Tagy řazené podle české abecedy (API řadí podle kódu znaků, takže např. „Čaj“ končí na konci). */
+export const getTags = async () =>
+  (await api<ApiTag[]>('/tags')).sort((a, b) => a.name.localeCompare(b.name, 'cs'));
 export const createTag = (input: { name: string; type: string; color: string }) =>
   apiPost<ApiTag>('/tags', input);
 export const updateTag = (id: string, input: { name: string; type: string; color: string }) =>

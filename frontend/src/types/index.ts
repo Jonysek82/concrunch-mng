@@ -33,6 +33,9 @@ export interface ProgramItem {
   venueName: string;
   performersLabel: string;
   performers: Performer[];
+  /** Akce byla zrušena (US5) – v programu zůstává, ale je označená. */
+  cancelled: boolean;
+  cancellationReason?: string;
 }
 
 export interface NewsPost {

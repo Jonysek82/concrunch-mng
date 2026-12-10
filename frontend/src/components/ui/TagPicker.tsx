@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import type { ApiTag } from '@/types/api';
 import { readableTextColor } from '@/lib/tags';
@@ -10,11 +12,14 @@ interface Props {
   disabled?: boolean;
   isLoading?: boolean;
   error?: string;
-  empty?: string;
+  /** Hláška při prázdném seznamu; výchozí odkazuje na vytvoření tagu v administraci. */
+  empty?: ReactNode;
+  /** Tagy, které k tomuto typu záznamu nepatří, ale jsou přiřazené – označíme je, aby šly odebrat. */
+  foreignIds?: ReadonlySet<string>;
 }
 
 /** Výběr tagů ve formuláři – klikací barevné čipy (vícenásobný výběr). */
-export function TagPicker({ legend, tags, value, onChange, disabled, isLoading, error, empty }: Props) {
+export function TagPicker({ legend, tags, value, onChange, disabled, isLoading, error, empty, foreignIds }: Props) {
   const toggle = (id: string) =>
     onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
 
@@ -24,7 +29,16 @@ export function TagPicker({ legend, tags, value, onChange, disabled, isLoading, 
       {isLoading && <p className="text-sm text-muted">Načítání…</p>}
       {error && <p className="text-sm text-red-400">{error}</p>}
       {!isLoading && !error && tags.length === 0 && (
-        <p className="text-sm text-muted">{empty ?? 'Zatím nejsou vytvořené tagy.'}</p>
+        <p className="text-sm text-muted">
+          {empty ?? (
+            <>
+              Zatím nejsou vytvořené tagy.{' '}
+              <Link to="/admin/tagy" className="text-accent underline">
+                Vytvořit tag
+              </Link>
+            </>
+          )}
+        </p>
       )}
       <ul className="flex flex-wrap gap-2">
         {tags.map((t) => {
@@ -48,6 +62,11 @@ export function TagPicker({ legend, tags, value, onChange, disabled, isLoading, 
               >
                 {selected && '✓ '}
                 {t.name}
+                {foreignIds?.has(t._id) && (
+                  <span className="ml-1 text-xs font-normal opacity-80" title="Tag je jiného typu, než patří k tomuto záznamu">
+                    (jiný typ)
+                  </span>
+                )}
               </button>
             </li>
           );

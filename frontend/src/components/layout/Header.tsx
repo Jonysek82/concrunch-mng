@@ -15,7 +15,7 @@ export function Header() {
     <header className="flex items-center justify-between px-4 pb-2 pt-5">
       <span className="text-sm font-extrabold tracking-widest text-accent">CONCRUNCH</span>
       <div className="flex items-center gap-3 text-sm text-muted">
-        {festivalConfig.data && <span>{formatFestivalDateRange(festivalConfig.data)}</span>}
+        {festivalConfig.data && <span>{formatFestivalDateRange(festivalConfig.data, false)}</span>}
         <Link
           to={user ? '/ucet' : '/prihlaseni'}
           aria-label={user ? 'Můj účet' : 'Přihlásit se'}

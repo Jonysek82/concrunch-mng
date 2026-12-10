@@ -49,6 +49,8 @@ export function toProgramItem(event: ApiEvent): ProgramItem {
     venueName: event.location,
     performersLabel: performers.map((p) => p.name).join(', '),
     performers,
+    cancelled: event.status === 'cancelled',
+    cancellationReason: event.cancellationReason?.trim() || undefined,
   };
 }
 
