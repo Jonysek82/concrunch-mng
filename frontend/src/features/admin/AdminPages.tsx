@@ -294,7 +294,7 @@ export function AdminNewsPage() {
     editTo: `/admin/novinky/${n._id}`,
     cells: [
       n.title,
-      n.status === 'published' ? 'Publikováno' : 'Koncept',
+      n.status === 'published' ? 'Publikováno' : n.status === 'withdrawn' ? 'Staženo' : 'Koncept',
       n.status === 'published' && n.publishedAt
         ? new Date(n.publishedAt).toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' })
         : '—',
