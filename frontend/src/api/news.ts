@@ -3,6 +3,8 @@ import type { ApiNews, NewsInput } from '@/types/api';
 
 /** Veřejné novinky (jen publikované, od nejnovějších). */
 export const getNews = () => api<ApiNews[]>('/news');
+/** Detail zveřejněné aktuality (koncept a stažená vrací 404). */
+export const getNewsById = (id: string) => api<ApiNews>(`/news/${id}`);
 export const getNewsAdmin = () => api<ApiNews[]>('/news/admin');
 export const createNews = (input: NewsInput) => apiPost<ApiNews>('/news', input);
 export const updateNews = (id: string, input: Partial<NewsInput>) =>
