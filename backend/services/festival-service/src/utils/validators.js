@@ -56,16 +56,28 @@ const updateEventRules = [
   body('tagIds.*').custom((value) => isValidObjectId(value)).withMessage('Neplatné ID tagu')
 ];
 
+// US6 Zadání/úprava aktuality. eventId = nepovinná vazba na akci (null/"" vazbu zruší).
+const newsEventIdRule = () => body('eventId')
+  .optional({ nullable: true, checkFalsy: true })
+  .custom((value) => isValidObjectId(value)).withMessage('Neplatné ID akce');
+
 const newsRules = [
-  body('title').trim().notEmpty().withMessage('Titulek je povinný'),
-  body('content').notEmpty().withMessage('Obsah je povinný'),
-  body('status').optional().isIn(['draft','published']).withMessage('Neplatný stav')
+  body('title').isString().withMessage('Titulek musí být řetězec').bail().trim().isLength({ min: 1, max: 150 }).withMessage('Titulek je povinný a může mít nejvýše 150 znaků'),
+  body('content').isString().withMessage('Obsah musí být řetězec').bail().trim().isLength({ min: 1, max: 5000 }).withMessage('Obsah je povinný a může mít nejvýše 5000 znaků'),
+  body('status').optional().isIn(['draft','published']).withMessage('Stav může být jen Koncept (draft) nebo Publikováno (published)'),
+  newsEventIdRule()
 ];
 
 const updateNewsRules = [
-  body('title').optional().trim().notEmpty().withMessage('Titulek je povinný'),
-  body('content').optional().notEmpty().withMessage('Obsah je povinný'),
-  body('status').optional().isIn(['draft','published']).withMessage('Neplatný stav')
+  body('title').optional().isString().withMessage('Titulek musí být řetězec').bail().trim().isLength({ min: 1, max: 150 }).withMessage('Titulek je povinný a může mít nejvýše 150 znaků'),
+  body('content').optional().isString().withMessage('Obsah musí být řetězec').bail().trim().isLength({ min: 1, max: 5000 }).withMessage('Obsah je povinný a může mít nejvýše 5000 znaků'),
+  body('status').optional().isIn(['draft','published','withdrawn']).withMessage('Neplatný stav aktuality'),
+  newsEventIdRule()
+];
+
+// US5 Zrušení akce – důvod je nepovinný, ale musí to být text o rozumné délce.
+const cancelEventRules = [
+  body('cancellationReason').optional({ nullable: true }).isString().withMessage('Důvod zrušení musí být řetězec').bail().trim().isLength({ max: 500 }).withMessage('Důvod zrušení může mít nejvýše 500 znaků')
 ];
 
 const performerRules = [
@@ -153,6 +165,7 @@ module.exports = {
   updateEventRules,
   newsRules,
   updateNewsRules,
+  cancelEventRules,
   performerRules,
   updatePerformerRules,
   merchantRules,

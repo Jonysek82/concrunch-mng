@@ -33,7 +33,8 @@ export function NewsFormPage() {
 
   useEffect(() => {
     if (existing) {
-      reset({ title: existing.title, content: existing.content, status: existing.status });
+      // Stažená aktualita (withdrawn) se ve formuláři upravuje jako koncept – US6 FE dořeší Lenka.
+      reset({ title: existing.title, content: existing.content, status: existing.status === 'published' ? 'published' : 'draft' });
     }
   }, [existing, reset]);
 

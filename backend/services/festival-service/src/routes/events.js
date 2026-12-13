@@ -3,7 +3,7 @@ const { listPublicEvents, getPublicEventById, listAdminEvents, createEvent, upda
 const authMiddleware = require('../middleware/authMiddleware');
 const roleMiddleware = require('../middleware/roleMiddleware');
 const { STAFF, ADMIN_ONLY } = require('../utils/roles');
-const { handleValidation, objectIdParam, eventRules, updateEventRules } = require('../utils/validators');
+const { handleValidation, objectIdParam, eventRules, updateEventRules, cancelEventRules } = require('../utils/validators');
 const audit = require('../../../../shared/auditMiddleware');
 const { getFestivalConfig } = require('../config/festival');
 
@@ -21,7 +21,7 @@ router.get('/admin', authMiddleware, roleMiddleware(STAFF), listAdminEvents);
 router.get('/:id', getPublicEventById);
 router.post('/', authMiddleware, roleMiddleware(STAFF), eventRules, handleValidation, audit('event.create', 'event'), createEvent);
 router.put('/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...updateEventRules], handleValidation, audit('event.update', 'event'), updateEvent);
-router.patch('/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události')], handleValidation, audit('event.cancel', 'event'), cancelEvent);
+router.patch('/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...cancelEventRules], handleValidation, audit('event.cancel', 'event'), cancelEvent);
 router.delete('/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'události')], handleValidation, audit('event.delete', 'event'), deleteEvent);
 
 module.exports = router;

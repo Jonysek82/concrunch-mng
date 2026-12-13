@@ -114,9 +114,15 @@ export interface NewsInput {
   status: 'draft' | 'published';
 }
 
-export interface ApiNews extends NewsInput {
+export interface ApiNews extends Omit<NewsInput, 'status'> {
   _id: string;
+  /** withdrawn = stažená aktualita (US6), návštěvník ji nevidí. */
+  status: NewsInput['status'] | 'withdrawn';
+  /** Akce, na kterou aktualita odkazuje (proklik na detail akce). */
+  eventId?: string | null;
+  source?: 'manual' | 'auto';
   publishedAt?: string | null;
+  withdrawnAt?: string | null;
   createdAt: string;
 }
 
