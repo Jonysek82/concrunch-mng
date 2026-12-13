@@ -4,6 +4,8 @@ const Tag = require('../models/Tag');
 const { isValidObjectId, dateTimeToValue } = require('../utils/validators');
 const { pickEventChanges, mergeEventSchedule, uniqueIds } = require('../utils/eventUpdate');
 const { getFestivalConfig, isFestivalDate } = require('../config/festival');
+const { buildMoveNews, buildCancelNews } = require('../utils/eventNews');
+const { createAutoNews } = require('./newsController');
 
 const normalizeEventQuery = (query) => {
   const filters = { status: { $in: ['published', 'cancelled'] } };
@@ -139,8 +141,12 @@ const updateEvent = async (req, res, next) => {
       }
     }
 
+    // US6: u zveřejněné akce, které se mění termín nebo místo, vznikne automaticky aktualita.
+    const moveNews = buildMoveNews(event.toObject(), changes);
+
     Object.assign(event, changes, { updatedBy: req.user._id });
     await event.save();
+    await createAutoNews(moveNews, req.user._id);
     await event.populate(['performerIds', 'tagIds']);
     res.json(event);
   } catch (err) {
@@ -149,19 +155,28 @@ const updateEvent = async (req, res, next) => {
   }
 };
 
+// US5 Zrušení akce – PATCH /api/events/:id/cancel (i /api/admin/events/:id/cancel).
+// Akce zůstane ve veřejném programu označená jako zrušená, s nepovinným důvodem.
+// US6: zároveň se automaticky zveřejní aktualita o zrušení.
 const cancelEvent = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const { cancellationReason } = req.body;
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID události' });
+    const cancellationReason = typeof req.body.cancellationReason === 'string' ? req.body.cancellationReason.trim() : '';
     const event = await Event.findById(id);
     if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
     if (event.status === 'draft') {
       return res.status(409).json({ message: 'Koncept akce nelze zrušit' });
     }
+    if (event.status === 'cancelled') {
+      return res.status(409).json({ message: 'Akce už je zrušená' });
+    }
     event.status = 'cancelled';
-    event.cancellationReason = cancellationReason || '';
+    event.cancellationReason = cancellationReason;
     event.updatedBy = req.user._id;
     await event.save();
+    await createAutoNews(buildCancelNews(event.toObject(), cancellationReason), req.user._id);
+    await event.populate(['performerIds', 'tagIds']);
     res.json(event);
   } catch (err) {
     next(err);
