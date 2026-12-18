@@ -1,19 +1,24 @@
-import { useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createNews, getNewsAdmin, updateNews } from '@/api/news';
+import { getEventsAdmin } from '@/api/events';
+import { dayLabel } from '@/features/program/mapEvent';
 import { Card } from '@/components/ui/Card';
 import { buttonClass, Field, FormMessage, inputClass, RequiredNote } from '@/components/ui/FormField';
+import { newsDraftFromEvent } from './newsFromEvent';
 import { newsSchema, type NewsFormValues } from './newsSchema';
 
-const defaultValues: NewsFormValues = { title: '', content: '', status: 'draft' };
+// Výchozí stav je Publikováno (BUC US6, krok 4).
+const defaultValues: NewsFormValues = { title: '', content: '', status: 'published', eventId: '' };
 
 export function NewsFormPage() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
   const newsQuery = useQuery({
@@ -21,6 +26,13 @@ export function NewsFormPage() {
     queryFn: getNewsAdmin,
     enabled: isEdit,
   });
+  const eventsQuery = useQuery({ queryKey: ['events-admin'], queryFn: getEventsAdmin });
+  // Vygenerovat jde z akce v programu (zveřejněné nebo zrušené), koncepty se nenabízejí.
+  const eventOptions = (eventsQuery.data ?? []).filter((e) => e.status !== 'draft');
+  const [generated, setGenerated] = useState(false);
+  // Poslední vygenerovaný návrh – podle něj poznáme, jestli organizátor text mezitím sám upravil.
+  const lastDraft = useRef<{ title: string; content: string } | null>(null);
+  const [generateError, setGenerateError] = useState<string | null>(null);
   const existing = newsQuery.data?.find((n) => n._id === id);
   const notFound = isEdit && newsQuery.isSuccess && !existing;
 
@@ -28,13 +40,20 @@ export function NewsFormPage() {
     register,
     handleSubmit,
     reset,
+    setValue,
+    getValues,
+    watch,
     formState: { errors },
   } = useForm<NewsFormValues>({ resolver: zodResolver(newsSchema), defaultValues });
 
   useEffect(() => {
     if (existing) {
-      // Stažená aktualita (withdrawn) se ve formuláři upravuje jako koncept – US6 FE dořeší Lenka.
-      reset({ title: existing.title, content: existing.content, status: existing.status === 'published' ? 'published' : 'draft' });
+      reset({
+        title: existing.title,
+        content: existing.content,
+        status: existing.status,
+        eventId: existing.eventId ?? '',
+      });
     }
   }, [existing, reset]);
 
@@ -46,6 +65,45 @@ export function NewsFormPage() {
       navigate('/admin/novinky');
     },
   });
+
+  // Výběr akce předvyplní nadpis a text (BUC US6, krok 5a). Akci před tím znovu načteme,
+  // aby šlo odhalit, že mezitím zmizela (5b).
+  const handleEventChange = async (eventId: string) => {
+    setValue('eventId', eventId);
+    setGenerated(false);
+    setGenerateError(null);
+    if (!eventId) return;
+    const fresh = await queryClient.fetchQuery({ queryKey: ['events-admin'], queryFn: getEventsAdmin, staleTime: 0 });
+    const event = fresh.find((e) => e._id === eventId && e.status !== 'draft');
+    if (!event) {
+      setValue('eventId', '');
+      setGenerateError('Akce nebyla nalezena. Vyberte jinou akci, nebo napište text sami.');
+      return;
+    }
+    const draft = newsDraftFromEvent(event);
+    // Rozepsaný (nebo ručně upravený) text nepřepisujeme bez ptaní (BUC US6, krok 5c).
+    const { title, content } = getValues();
+    const hasOwnText =
+      (title.trim() !== '' || content.trim() !== '') &&
+      !(lastDraft.current && lastDraft.current.title === title && lastDraft.current.content === content);
+    if (hasOwnText && !window.confirm('Nadpis nebo text už jsou vyplněné. Přepsat je textem vygenerovaným z akce?')) {
+      return; // akce zůstane vybraná (aktualita na ni bude odkazovat), text se nemění
+    }
+    lastDraft.current = draft;
+    setValue('title', draft.title, { shouldValidate: true });
+    setValue('content', draft.content, { shouldValidate: true });
+    setGenerated(true);
+  };
+
+  // Příchod ze zrušené akce (BUC US5 → US6, krok 3a): formulář se rovnou předvyplní z akce v adrese.
+  const prefillEventId = !isEdit ? searchParams.get('akce') : null;
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefillEventId && !prefilled.current) {
+      prefilled.current = true;
+      void handleEventChange(prefillEventId);
+    }
+  }, [prefillEventId]);
 
   const busy = mutation.isPending || (isEdit && newsQuery.isLoading) || notFound;
 
@@ -70,6 +128,29 @@ export function NewsFormPage() {
         )}
         <form noValidate onSubmit={handleSubmit((v) => mutation.mutate(v))} className="flex flex-col gap-4">
           <RequiredNote />
+          <Field
+            label="Vygenerovat z akce"
+            hint="Nepovinné. Předvyplní nadpis a text podle akce a aktualita bude na akci odkazovat."
+          >
+            <select
+              className={inputClass}
+              disabled={busy}
+              value={watch('eventId')}
+              {...register('eventId', { onChange: (e) => void handleEventChange(e.target.value) })}
+            >
+              <option value="">— bez akce —</option>
+              {eventOptions.map((e) => (
+                <option key={e._id} value={e._id}>
+                  {e.title} ({dayLabel(e.day.slice(0, 10))} {e.startTime}
+                  {e.status === 'cancelled' ? ', zrušeno' : ''})
+                </option>
+              ))}
+            </select>
+          </Field>
+          {generateError && <FormMessage kind="error">{generateError}</FormMessage>}
+          {generated && (
+            <FormMessage kind="warning">Text byl vygenerován z akce – před zveřejněním ho zkontrolujte.</FormMessage>
+          )}
           <Field label="Nadpis" required error={errors.title?.message}>
             <input className={inputClass} disabled={busy} aria-required="true" {...register('title')} />
           </Field>
@@ -90,6 +171,7 @@ export function NewsFormPage() {
             <select className={inputClass} disabled={busy} {...register('status')}>
               <option value="draft">Koncept</option>
               <option value="published">Publikováno</option>
+              {existing?.status === 'withdrawn' && <option value="withdrawn">Zveřejnění zrušeno</option>}
             </select>
           </Field>
           {mutation.error && <FormMessage kind="error">{mutation.error.message}</FormMessage>}

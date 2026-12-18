@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteEvent, getEventsAdmin } from '@/api/events';
@@ -14,7 +15,8 @@ import {
   getTags,
   updateTag,
 } from '@/api/catalog';
-import { deleteNews, getNewsAdmin } from '@/api/news';
+import { deleteNews, getNewsAdmin, withdrawNews } from '@/api/news';
+import { FormMessage } from '@/components/ui/FormField';
 import { TagChip } from '@/components/ui/TagChip';
 import { TagFilter } from '@/components/ui/TagFilter';
 import { filterByTags, tagsOf, uniqueTags } from '@/lib/tags';
@@ -59,6 +61,8 @@ export function AdminProgramPage() {
 
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [cancelling, setCancelling] = useState<{ id: string; title: string } | null>(null);
+  // Po zrušení nabídneme vytvoření aktuality (BUC US5, krok 10).
+  const [justCancelled, setJustCancelled] = useState<{ id: string; title: string } | null>(null);
   const all = events.data ?? [];
   const rows = filterByTags(all, selectedTags).map((e) => ({
     id: e._id,
@@ -92,6 +96,16 @@ export function AdminProgramPage() {
 
   return (
     <>
+      {justCancelled && (
+        <div className="mb-4">
+          <FormMessage kind="success">
+            Akce „{justCancelled.title}“ byla zrušena.{' '}
+            <Link to={`/admin/novinky/novy?akce=${justCancelled.id}`} className="font-semibold underline">
+              Informovat návštěvníky aktualitou
+            </Link>
+          </FormMessage>
+        </div>
+      )}
       <AdminListPage
         title="Program"
         addLabel="Přidat akci"
@@ -109,6 +123,7 @@ export function AdminProgramPage() {
           eventId={cancelling.id}
           eventTitle={cancelling.title}
           onClose={() => setCancelling(null)}
+          onCancelled={() => setJustCancelled(cancelling)}
         />
       )}
     </>
@@ -289,12 +304,38 @@ export function AdminNewsPage() {
     },
   });
 
+  const withdraw = useMutation({
+    mutationFn: withdrawNews,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['news-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['news'] });
+    },
+    // 409 (aktualitu mezitím změnil někdo jiný) – načteme aktuální stav, ať seznam sedí.
+    onError: () => queryClient.invalidateQueries({ queryKey: ['news-admin'] }),
+  });
+
   const rows = (news.data ?? []).map((n) => ({
     id: n._id,
     editTo: `/admin/novinky/${n._id}`,
+    // Zrušit zveřejnění jde jen u zveřejněné aktuality (US6, kroky 11–13).
+    actions:
+      n.status === 'published' ? (
+        <button
+          type="button"
+          className="text-red-400 hover:underline disabled:opacity-50"
+          disabled={withdraw.isPending}
+          onClick={() => {
+            if (window.confirm(`Zrušit zveřejnění aktuality „${n.title}“? Návštěvníci ji přestanou vidět, v administraci zůstane.`)) {
+              withdraw.mutate(n._id);
+            }
+          }}
+        >
+          Zrušit zveřejnění
+        </button>
+      ) : undefined,
     cells: [
       n.title,
-      n.status === 'published' ? 'Publikováno' : n.status === 'withdrawn' ? 'Staženo' : 'Koncept',
+      n.status === 'published' ? 'Publikováno' : n.status === 'withdrawn' ? 'Zveřejnění zrušeno' : 'Koncept',
       n.status === 'published' && n.publishedAt
         ? new Date(n.publishedAt).toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' })
         : '—',
@@ -310,7 +351,7 @@ export function AdminNewsPage() {
       columns={['Nadpis', 'Stav', 'Publikováno', 'Vytvořeno']}
       rows={rows}
       isLoading={news.isLoading}
-      error={news.error?.message || remove.error?.message}
+      error={news.error?.message || remove.error?.message || withdraw.error?.message}
       onDelete={(id) => remove.mutate(id)}
       deletingId={remove.isPending ? (remove.variables ?? null) : null}
     />

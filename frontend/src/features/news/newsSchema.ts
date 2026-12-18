@@ -12,7 +12,9 @@ export const newsSchema = z.object({
     .trim()
     .min(1, 'Text novinky je povinný')
     .max(5000, 'Text může mít nejvýše 5000 znaků'),
-  status: z.enum(['draft', 'published']),
+  status: z.enum(['draft', 'published', 'withdrawn']),
+  // Akce, ze které byla aktualita vygenerována / na kterou odkazuje; prázdný řetězec = žádná.
+  eventId: z.string(),
 });
 
 export type NewsFormValues = z.infer<typeof newsSchema>;

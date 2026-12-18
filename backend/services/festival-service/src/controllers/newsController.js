@@ -114,7 +114,7 @@ const updateNews = async (req, res, next) => {
   }
 };
 
-// US6 Stažení aktuality – PATCH /api/news/:id/withdraw.
+// US6 Zrušení zveřejnění aktuality – PATCH /api/news/:id/withdraw.
 // Zveřejněná aktualita zmizí z veřejného výpisu, v administraci zůstane.
 const withdrawNews = async (req, res, next) => {
   try {
@@ -122,7 +122,7 @@ const withdrawNews = async (req, res, next) => {
     const item = await News.findById(id);
     if (!item) return res.status(404).json({ message: 'Článek nebyl nalezen' });
     if (item.status !== 'published') {
-      return res.status(409).json({ message: 'Stáhnout jde jen zveřejněnou aktualitu' });
+      return res.status(409).json({ message: 'Zrušit zveřejnění jde jen u zveřejněné aktuality' });
     }
     applyStatus(item, 'withdrawn');
     await item.save();
