@@ -4,8 +4,6 @@ const Tag = require('../models/Tag');
 const { isValidObjectId, dateTimeToValue } = require('../utils/validators');
 const { pickEventChanges, mergeEventSchedule, uniqueIds } = require('../utils/eventUpdate');
 const { getFestivalConfig, isFestivalDate } = require('../config/festival');
-const { buildMoveNews, buildCancelNews } = require('../utils/eventNews');
-const { createAutoNews } = require('./newsController');
 
 const normalizeEventQuery = (query) => {
   const filters = { status: { $in: ['published', 'cancelled'] } };
@@ -141,12 +139,8 @@ const updateEvent = async (req, res, next) => {
       }
     }
 
-    // US6: u zveřejněné akce, které se mění termín nebo místo, vznikne automaticky aktualita.
-    const moveNews = buildMoveNews(event.toObject(), changes);
-
     Object.assign(event, changes, { updatedBy: req.user._id });
     await event.save();
-    await createAutoNews(moveNews, req.user._id);
     await event.populate(['performerIds', 'tagIds']);
     res.json(event);
   } catch (err) {
@@ -157,7 +151,7 @@ const updateEvent = async (req, res, next) => {
 
 // US5 Zrušení akce – PATCH /api/events/:id/cancel (i /api/admin/events/:id/cancel).
 // Akce zůstane ve veřejném programu označená jako zrušená, s nepovinným důvodem.
-// US6: zároveň se automaticky zveřejní aktualita o zrušení.
+// Aktualita se tu nevytváří – podle BUC US5 (krok 10) ji organizátor zadá sám přes US6.
 const cancelEvent = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -175,7 +169,6 @@ const cancelEvent = async (req, res, next) => {
     event.cancellationReason = cancellationReason;
     event.updatedBy = req.user._id;
     await event.save();
-    await createAutoNews(buildCancelNews(event.toObject(), cancellationReason), req.user._id);
     await event.populate(['performerIds', 'tagIds']);
     res.json(event);
   } catch (err) {
