@@ -143,21 +143,6 @@ const deleteNews = async (req, res, next) => {
   }
 };
 
-// US6 Automatické vygenerování aktuality (volá eventController při přesunu/zrušení akce).
-// Chyba při ukládání aktuality nesmí shodit už provedenou změnu akce – jen se zaloguje.
-const createAutoNews = async (payload, authorId) => {
-  if (!payload) return null;
-  try {
-    const item = new News({ ...payload, authorId });
-    applyStatus(item, payload.status || 'published');
-    await item.save();
-    return item;
-  } catch (err) {
-    console.error('Auto news creation failed', err);
-    return null;
-  }
-};
-
 module.exports = {
   listPublicNews,
   getPublicNewsById,
@@ -166,7 +151,6 @@ module.exports = {
   updateNews,
   withdrawNews,
   deleteNews,
-  createAutoNews,
   pickNewsFields,
   applyStatus
 };
