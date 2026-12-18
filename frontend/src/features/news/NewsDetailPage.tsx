@@ -47,6 +47,14 @@ export function NewsDetailPage() {
           </time>
           <h1 className="mt-1 text-2xl font-bold">{post.data.title}</h1>
           <p className="mt-4 whitespace-pre-line text-sm leading-relaxed">{post.data.content}</p>
+          {post.data.eventId && (
+            <Link
+              to={`/program/${post.data.eventId}`}
+              className="mt-4 inline-block text-sm font-medium text-accent hover:underline"
+            >
+              Zobrazit akci →
+            </Link>
+          )}
         </article>
       )}
     </>

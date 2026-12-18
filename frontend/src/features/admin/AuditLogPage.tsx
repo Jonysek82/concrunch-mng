@@ -21,7 +21,7 @@ const ACTION_LABELS: Record<string, string> = {
   'merchant.deleted': 'Smazání místa / vendora',
   'news.created': 'Vytvoření novinky',
   'news.updated': 'Úprava novinky',
-  'news.withdrawn': 'Stažení novinky',
+  'news.withdrawn': 'Zrušení zveřejnění novinky',
   'news.deleted': 'Smazání novinky',
   'tag.created': 'Vytvoření tagu',
   'tag.updated': 'Úprava tagu',

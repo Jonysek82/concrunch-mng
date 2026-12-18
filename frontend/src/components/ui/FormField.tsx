@@ -50,11 +50,19 @@ export function RequiredNote() {
   );
 }
 
-export function FormMessage({ kind, children }: { kind: 'success' | 'error'; children: ReactNode }) {
+export function FormMessage({
+  kind,
+  children,
+}: {
+  kind: 'success' | 'error' | 'warning';
+  children: ReactNode;
+}) {
   const color =
     kind === 'success'
       ? 'border-emerald-500/50 text-emerald-400'
-      : 'border-red-500/50 text-red-400';
+      : kind === 'warning'
+        ? 'border-amber-500/50 text-amber-400'
+        : 'border-red-500/50 text-red-400';
   return (
     <p role={kind === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-3 py-2 text-sm ${color}`}>
       {children}

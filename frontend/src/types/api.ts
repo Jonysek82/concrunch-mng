@@ -111,13 +111,15 @@ export interface ApiMerchant {
 export interface NewsInput {
   title: string;
   content: string;
-  status: 'draft' | 'published';
+  status: 'draft' | 'published' | 'withdrawn';
+  /** Akce, na kterou aktualita odkazuje; prázdný řetězec / null = žádná. */
+  eventId?: string | null;
 }
 
 export interface ApiNews extends Omit<NewsInput, 'status'> {
   _id: string;
-  /** withdrawn = stažená aktualita (US6), návštěvník ji nevidí. */
-  status: NewsInput['status'] | 'withdrawn';
+  /** withdrawn = zrušené zveřejnění (US6), návštěvník aktualitu nevidí. */
+  status: NewsInput['status'];
   /** Akce, na kterou aktualita odkazuje (proklik na detail akce). */
   eventId?: string | null;
   source?: 'manual' | 'auto';
