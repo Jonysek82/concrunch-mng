@@ -4,6 +4,7 @@ import { ProgramPage } from '@/features/program/ProgramPage';
 import { EventDetailPage } from '@/features/program/EventDetailPage';
 import { CatalogPage } from '@/features/catalog/CatalogPage';
 import { NewsPage } from '@/features/news/NewsPage';
+import { NewsDetailPage } from '@/features/news/NewsDetailPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { AccountPage } from '@/features/auth/AccountPage';
 import { RequireAuth } from '@/features/auth/RequireAuth';
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       { path: 'program', element: <ProgramPage /> },
       { path: 'program/:id', element: <EventDetailPage /> },
       { path: 'novinky', element: <NewsPage /> },
+      { path: 'novinky/:id', element: <NewsDetailPage /> },
       { path: 'katalog', element: <CatalogPage /> },
       { path: 'prihlaseni', element: <LoginPage /> },
       // Účet – stačí být přihlášen (libovolná role)

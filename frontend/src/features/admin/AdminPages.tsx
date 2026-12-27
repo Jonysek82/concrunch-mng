@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteEvent, getEventsAdmin } from '@/api/events';
 import { dayLabel } from '@/features/program/mapEvent';
 import { CancelEventDialog } from './events/CancelEventDialog';
+import { EventNoticeMessage } from './events/EventNoticeMessage';
+import type { EventNotice, EventNoticeState } from './events/eventNotice';
 import {
   createTag,
   deleteTag,
@@ -14,7 +17,7 @@ import {
   getTags,
   updateTag,
 } from '@/api/catalog';
-import { deleteNews, getNewsAdmin } from '@/api/news';
+import { deleteNews, getNewsAdmin, withdrawNews } from '@/api/news';
 import { TagChip } from '@/components/ui/TagChip';
 import { TagFilter } from '@/components/ui/TagFilter';
 import { filterByTags, tagsOf, uniqueTags } from '@/lib/tags';
@@ -59,6 +62,21 @@ export function AdminProgramPage() {
 
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [cancelling, setCancelling] = useState<{ id: string; title: string } | null>(null);
+  // Potvrzení po uložení nebo zrušení akce, u zveřejněné i s nabídkou aktuality (BUC US4 a US5, krok 10).
+  // Z formuláře akce přijde ve stavu navigace.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const incomingNotice = (location.state as EventNoticeState | null)?.eventNotice ?? null;
+  const [notice, setNotice] = useState<EventNotice | null>(incomingNotice);
+  // Stav z historie smažeme, aby se potvrzení po obnovení stránky nebo návratu neukázalo znovu.
+  useEffect(() => {
+    if (incomingNotice) navigate(location.pathname, { replace: true, state: null });
+  }, [incomingNotice, location.pathname, navigate]);
+  // Uložení i zrušení se potvrzuje níž na stránce, hláška nahoře by jinak zůstala mimo obrazovku.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ block: 'center' });
+  }, [notice]);
   const all = events.data ?? [];
   const rows = filterByTags(all, selectedTags).map((e) => ({
     id: e._id,
@@ -92,6 +110,11 @@ export function AdminProgramPage() {
 
   return (
     <>
+      {notice && (
+        <div ref={noticeRef} className="mb-4">
+          <EventNoticeMessage notice={notice} />
+        </div>
+      )}
       <AdminListPage
         title="Program"
         addLabel="Přidat akci"
@@ -109,6 +132,7 @@ export function AdminProgramPage() {
           eventId={cancelling.id}
           eventTitle={cancelling.title}
           onClose={() => setCancelling(null)}
+          onCancelled={() => setNotice({ ...cancelling, kind: 'cancelled' })}
         />
       )}
     </>
@@ -281,6 +305,17 @@ export function AdminTagsPage() {
 export function AdminNewsPage() {
   const queryClient = useQueryClient();
   const news = useQuery({ queryKey: ['news-admin'], queryFn: getNewsAdmin });
+  // Z formuláře přijdou názvy starých novinek, u kterých se po zveřejnění nové nepodařilo zrušit zveřejnění.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const incomingFailed = (location.state as { withdrawFailed?: string[] } | null)?.withdrawFailed;
+  const [withdrawFailed] = useState(incomingFailed ?? []);
+  useEffect(() => {
+    if (incomingFailed) navigate(location.pathname, { replace: true, state: null });
+  }, [incomingFailed, location.pathname, navigate]);
+  const withdrawFailedMessage = withdrawFailed.length
+    ? `Nová novinka je zveřejněná, ale u staré se zveřejnění nepodařilo zrušit: ${withdrawFailed.map((x) => `„${x}“`).join(', ')}. Zrušte ho prosím v seznamu.`
+    : undefined;
   const remove = useMutation({
     mutationFn: deleteNews,
     onSuccess: () => {
@@ -289,12 +324,38 @@ export function AdminNewsPage() {
     },
   });
 
+  const withdraw = useMutation({
+    mutationFn: withdrawNews,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['news-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['news'] });
+    },
+    // 409 (aktualitu mezitím změnil někdo jiný) – načteme aktuální stav, ať seznam sedí.
+    onError: () => queryClient.invalidateQueries({ queryKey: ['news-admin'] }),
+  });
+
   const rows = (news.data ?? []).map((n) => ({
     id: n._id,
     editTo: `/admin/novinky/${n._id}`,
+    // Zrušit zveřejnění jde jen u zveřejněné aktuality (US6, kroky 11–13).
+    actions:
+      n.status === 'published' ? (
+        <button
+          type="button"
+          className="text-red-400 hover:underline disabled:opacity-50"
+          disabled={withdraw.isPending}
+          onClick={() => {
+            if (window.confirm(`Zrušit zveřejnění novinky „${n.title}“? Návštěvníci ji přestanou vidět, v administraci zůstane.`)) {
+              withdraw.mutate(n._id);
+            }
+          }}
+        >
+          Zrušit zveřejnění
+        </button>
+      ) : undefined,
     cells: [
       n.title,
-      n.status === 'published' ? 'Publikováno' : n.status === 'withdrawn' ? 'Staženo' : 'Koncept',
+      n.status === 'published' ? 'Publikováno' : n.status === 'withdrawn' ? 'Zveřejnění zrušeno' : 'Koncept',
       n.status === 'published' && n.publishedAt
         ? new Date(n.publishedAt).toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' })
         : '—',
@@ -310,7 +371,7 @@ export function AdminNewsPage() {
       columns={['Nadpis', 'Stav', 'Publikováno', 'Vytvořeno']}
       rows={rows}
       isLoading={news.isLoading}
-      error={news.error?.message || remove.error?.message}
+      error={news.error?.message || remove.error?.message || withdraw.error?.message || withdrawFailedMessage}
       onDelete={(id) => remove.mutate(id)}
       deletingId={remove.isPending ? (remove.variables ?? null) : null}
     />
