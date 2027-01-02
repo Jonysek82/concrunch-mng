@@ -16,9 +16,9 @@ const listPublicMerchants = async (req, res, next) => {
 const getPublicMerchantById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID prodejce' });
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID vendora' });
     const merchant = await Merchant.findOne({ _id: id, published: true }).populate('tagIds');
-    if (!merchant) return res.status(404).json({ message: 'Prodejce nebyl nalezen' });
+    if (!merchant) return res.status(404).json({ message: 'Vendor nebyl nalezen' });
     res.json(merchant);
   } catch (err) {
     next(err);
@@ -43,7 +43,7 @@ const createMerchant = async (req, res, next) => {
     }
     const wrongTag = tags.find((tag) => !allowedTagTypes.has(tag.type));
     if (wrongTag) {
-      return res.status(400).json({ message: 'Tag nemá typ vhodný pro obchodníka' });
+      return res.status(400).json({ message: 'Tag nemá typ vhodný pro vendora' });
     }
     const merchant = new Merchant({ ...req.body, tagIds, published: req.body.published !== undefined ? req.body.published : true });
     await merchant.save();
@@ -57,9 +57,9 @@ const createMerchant = async (req, res, next) => {
 const updateMerchant = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID prodejce' });
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID vendora' });
     const merchant = await Merchant.findById(id);
-    if (!merchant) return res.status(404).json({ message: 'Prodejce nebyl nalezen' });
+    if (!merchant) return res.status(404).json({ message: 'Vendor nebyl nalezen' });
     if (req.body.tagIds) {
       const tagIds = uniqueIds(req.body.tagIds);
       const tags = await Tag.find({ _id: { $in: tagIds } });
@@ -68,7 +68,7 @@ const updateMerchant = async (req, res, next) => {
       }
       const wrongTag = tags.find((tag) => !allowedTagTypes.has(tag.type));
       if (wrongTag) {
-        return res.status(400).json({ message: 'Tag nemá typ vhodný pro obchodníka' });
+        return res.status(400).json({ message: 'Tag nemá typ vhodný pro vendora' });
       }
       req.body.tagIds = tagIds;
     }
@@ -84,8 +84,8 @@ const deleteMerchant = async (req, res, next) => {
   try {
     const { id } = req.params;
     const merchant = await Merchant.findByIdAndDelete(id);
-    if (!merchant) return res.status(404).json({ message: 'Prodejce nebyl nalezen' });
-    res.json({ message: 'Prodejce smazán' });
+    if (!merchant) return res.status(404).json({ message: 'Vendor nebyl nalezen' });
+    res.json({ message: 'Vendor smazán' });
   } catch (err) {
     next(err);
   }

@@ -189,8 +189,8 @@ export function AdminMerchantsPage() {
 
   return (
     <AdminListPage
-      title="Místa a prodejci"
-      addLabel="Přidat místo / vendora"
+      title="Vendoři"
+      addLabel="Přidat vendora"
       addTo="/admin/mista/novy"
       columns={['Název', 'Popis', 'Web', 'Zveřejněno', 'Tagy']}
       filter={<TagFilter tags={uniqueTags(all)} value={selectedTags} onChange={setSelectedTags} />}
@@ -206,7 +206,7 @@ const TAG_TYPE_LABELS: Record<string, string> = {
   general: 'Obecný',
   event: 'Akce',
   performer: 'Účinkující',
-  merchant: 'Místo / vendor',
+  merchant: 'Vendor',
 };
 
 export function AdminTagsPage() {
@@ -256,7 +256,7 @@ export function AdminTagsPage() {
             <option value="general">Obecný</option>
             <option value="event">Akce</option>
             <option value="performer">Účinkující</option>
-            <option value="merchant">Místo / vendor</option>
+            <option value="merchant">Vendor</option>
           </select>
         </label>
         <label className="text-sm">

@@ -30,11 +30,11 @@ const listPublicEvents = async (req, res, next) => {
 const getPublicEventById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID události' });
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID akce' });
     const event = await Event.findOne({ _id: id, status: { $in: ['published', 'cancelled'] } })
       .populate('performerIds')
       .populate('tagIds');
-    if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
+    if (!event) return res.status(404).json({ message: 'Akce nebyla nalezena' });
     res.json(event);
   } catch (err) {
     next(err);
@@ -96,7 +96,7 @@ const createEvent = async (req, res, next) => {
 const updateEvent = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID události' });
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID akce' });
 
     // Bereme jen pole z formuláře „Upravit akci“, ostatní se ignorují.
     const changes = pickEventChanges(req.body);
@@ -105,7 +105,7 @@ const updateEvent = async (req, res, next) => {
     }
 
     const event = await Event.findById(id);
-    if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
+    if (!event) return res.status(404).json({ message: 'Akce nebyla nalezena' });
     const festival = getFestivalConfig();
     if (changes.day && !isFestivalDate(changes.day, festival)) {
       return res.status(400).json({ message: `Datum musí být v rozsahu ${festival.startDate} až ${festival.endDate}` });
@@ -155,10 +155,10 @@ const updateEvent = async (req, res, next) => {
 const cancelEvent = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID události' });
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID akce' });
     const cancellationReason = typeof req.body.cancellationReason === 'string' ? req.body.cancellationReason.trim() : '';
     const event = await Event.findById(id);
-    if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
+    if (!event) return res.status(404).json({ message: 'Akce nebyla nalezena' });
     if (event.status === 'draft') {
       return res.status(409).json({ message: 'Koncept akce nelze zrušit' });
     }
@@ -180,8 +180,8 @@ const deleteEvent = async (req, res, next) => {
   try {
     const { id } = req.params;
     const event = await Event.findByIdAndDelete(id);
-    if (!event) return res.status(404).json({ message: 'Událost nebyla nalezena' });
-    res.json({ message: 'Událost smazána' });
+    if (!event) return res.status(404).json({ message: 'Akce nebyla nalezena' });
+    res.json({ message: 'Akce smazána' });
   } catch (err) {
     next(err);
   }

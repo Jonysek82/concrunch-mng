@@ -126,7 +126,7 @@ export function PerformerFormPage() {
       queryClient.invalidateQueries({
         queryKey: [v.type === 'vendor' ? 'merchants' : 'performers-admin'],
       });
-      const subject = v.type === 'vendor' || isMerchantRoute ? 'Místo / vendor' : 'Účinkující';
+      const subject = v.type === 'vendor' || isMerchantRoute ? 'Vendor' : 'Účinkující';
       setSuccessMessage(isEdit ? `${subject}: změny byly uloženy` : `${subject} byl vytvořen`);
       window.setTimeout(() => {
         navigate(v.type === 'vendor' || isMerchantRoute ? '/admin/mista' : '/admin/ucinkujici');
@@ -149,10 +149,10 @@ export function PerformerFormPage() {
   const backLink = isMerchantRoute ? '/admin/mista' : '/admin/ucinkujici';
   const heading = isEdit
     ? isMerchantRoute
-      ? 'Upravit místo / vendora'
+      ? 'Upravit vendora'
       : 'Upravit účinkujícího'
     : isMerchantRoute
-      ? 'Nové místo / vendor'
+      ? 'Nový vendor'
       : 'Nový účinkující';
 
   if (notFound) {
@@ -162,7 +162,7 @@ export function PerformerFormPage() {
         <Card className="max-w-2xl">
           <FormMessage kind="error">
             {isMerchantRoute
-              ? 'Prodejce nebyl nalezen, možná už byl smazán.'
+              ? 'Vendor nebyl nalezen, možná už byl smazán.'
               : 'Účinkující nebyl nalezen, možná už byl smazán.'}
           </FormMessage>
           <Link to={backLink} className="mt-4 inline-block text-sm text-accent underline">

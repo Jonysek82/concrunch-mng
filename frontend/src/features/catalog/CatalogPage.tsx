@@ -13,7 +13,7 @@ type Tab = 'performers' | 'venues';
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'performers', label: 'Účinkující' },
-  { id: 'venues', label: 'Místa' },
+  { id: 'venues', label: 'Vendoři' },
 ];
 
 export function CatalogPage() {

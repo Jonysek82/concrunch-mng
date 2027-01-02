@@ -40,6 +40,7 @@ const createAuditMiddleware = (action, entityType) => (req, res, next) => {
       .catch((err) => {
         console.error('Audit service write failed', err);
         // The operation is already committed. Do not turn a successful response into 503.
+        sendJson(body);
       });
 
     return res;

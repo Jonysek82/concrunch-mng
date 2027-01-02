@@ -20,8 +20,8 @@ router.get('/config', (req, res, next) => {
 router.get('/admin', authMiddleware, roleMiddleware(STAFF), listAdminEvents);
 router.get('/:id', getPublicEventById);
 router.post('/', authMiddleware, roleMiddleware(STAFF), eventRules, handleValidation, audit('event.create', 'event'), createEvent);
-router.put('/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...updateEventRules], handleValidation, audit('event.update', 'event'), updateEvent);
-router.patch('/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...cancelEventRules], handleValidation, audit('event.cancel', 'event'), cancelEvent);
-router.delete('/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'události')], handleValidation, audit('event.delete', 'event'), deleteEvent);
+router.put('/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'akce'), ...updateEventRules], handleValidation, audit('event.update', 'event'), updateEvent);
+router.patch('/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'akce'), ...cancelEventRules], handleValidation, audit('event.cancel', 'event'), cancelEvent);
+router.delete('/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'akce')], handleValidation, audit('event.delete', 'event'), deleteEvent);
 
 module.exports = router;

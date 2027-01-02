@@ -76,7 +76,8 @@ concrunch-mng/
 │   ├── .env.example
 │   ├── package.json
 │   ├── package-lock.json
-│   └── seed.js
+│   ├── seed.js
+│   └── seed-showcase.js
 │
 ├── .gitignore
 └── README.md
@@ -123,7 +124,7 @@ Implemented application areas include:
 
 - festival program
 - events
-- places/vendors (stored as merchants)
+- vendors (stored as merchants)
 - performers
 - news
 - tags
@@ -132,7 +133,7 @@ Implemented application areas include:
 - public API
 - audit log
 
-There is no standalone venue entity: an event's location is stored as text, while catalog places/vendors are merchant records.
+There is no standalone venue entity: an event's location is stored as text, while vendors in the catalog are merchant records.
 
 ---
 
@@ -270,6 +271,14 @@ The application uses three service-owned databases. The default names are:
 The local `.env.example` and Docker Compose configuration use these names. Connection URIs can be changed for other MongoDB deployments.
 
 To create development seed users and festival content, run `npm run seed` from `backend/` after configuring `.env` and starting MongoDB. The seed command writes to the identity and festival databases; it does not seed audit data. It uses `SEED_ADMIN_*` and `SEED_ORGANIZER_*` credentials, whose example defaults must not be used in a real deployment. Do not run the seed command against production data.
+
+To add showcase records for a presentation, run `npm run seed:showcase` from `backend/`. It uses only the festival database (`FESTIVAL_MONGODB_URI`) and the configured festival dates, adds only missing records, and never changes users or the audit log. Without `--apply` it only lists what would change. Back up the database first.
+
+```bash
+npm run seed:showcase                       # list what would be added
+npm run seed:showcase -- --apply            # add the records
+npm run seed:showcase -- --remove --apply   # remove the records and the news about them
+```
 
 ## Cloud deployment
 
