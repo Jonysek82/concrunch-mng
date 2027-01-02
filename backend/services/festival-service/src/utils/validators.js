@@ -71,7 +71,7 @@ const newsRules = [
 const updateNewsRules = [
   body('title').optional().isString().withMessage('Titulek musí být řetězec').bail().trim().isLength({ min: 1, max: 150 }).withMessage('Titulek je povinný a může mít nejvýše 150 znaků'),
   body('content').optional().isString().withMessage('Obsah musí být řetězec').bail().trim().isLength({ min: 1, max: 5000 }).withMessage('Obsah je povinný a může mít nejvýše 5000 znaků'),
-  body('status').optional().isIn(['draft','published','withdrawn']).withMessage('Neplatný stav aktuality'),
+  body('status').optional().isIn(['draft','published','withdrawn']).withMessage('Neplatný stav novinky'),
   newsEventIdRule()
 ];
 

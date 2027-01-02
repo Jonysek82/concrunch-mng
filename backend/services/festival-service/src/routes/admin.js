@@ -10,13 +10,13 @@ const router = express.Router();
 
 router.get('/events', authMiddleware, roleMiddleware(STAFF), listAdminEvents);
 router.post('/events', authMiddleware, roleMiddleware(STAFF), eventRules, handleValidation, audit('event.create', 'event'), createEvent);
-router.put('/events/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...updateEventRules], handleValidation, audit('event.update', 'event'), updateEvent);
-router.patch('/events/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'události'), ...cancelEventRules], handleValidation, audit('event.cancel', 'event'), cancelEvent);
-router.delete('/events/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'události')], handleValidation, audit('event.delete', 'event'), deleteEvent);
+router.put('/events/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'akce'), ...updateEventRules], handleValidation, audit('event.update', 'event'), updateEvent);
+router.patch('/events/:id/cancel', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'akce'), ...cancelEventRules], handleValidation, audit('event.cancel', 'event'), cancelEvent);
+router.delete('/events/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'akce')], handleValidation, audit('event.delete', 'event'), deleteEvent);
 router.get('/news', authMiddleware, roleMiddleware(STAFF), listNews);
 router.post('/news', authMiddleware, roleMiddleware(STAFF), newsRules, handleValidation, audit('news.created', 'news'), createNews);
-router.put('/news/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'článku'), ...updateNewsRules], handleValidation, audit('news.updated', 'news'), updateNews);
-router.patch('/news/:id/withdraw', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'článku')], handleValidation, audit('news.withdrawn', 'news'), withdrawNews);
-router.delete('/news/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'článku')], handleValidation, audit('news.deleted', 'news'), deleteNews);
+router.put('/news/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'novinky'), ...updateNewsRules], handleValidation, audit('news.updated', 'news'), updateNews);
+router.patch('/news/:id/withdraw', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'novinky')], handleValidation, audit('news.withdrawn', 'news'), withdrawNews);
+router.delete('/news/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'novinky')], handleValidation, audit('news.deleted', 'news'), deleteNews);
 
 module.exports = router;

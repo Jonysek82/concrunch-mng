@@ -47,9 +47,9 @@ const listPublicNews = async (req, res, next) => {
 const getPublicNewsById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID článku' });
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID novinky' });
     const item = await News.findOne({ _id: id, status: 'published' });
-    if (!item) return res.status(404).json({ message: 'Článek nebyl nalezen' });
+    if (!item) return res.status(404).json({ message: 'Novinka nebyla nalezena' });
     res.json(item);
   } catch (err) {
     next(err);
@@ -93,13 +93,13 @@ const createNews = async (req, res, next) => {
 const updateNews = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID článku' });
+    if (!isValidObjectId(id)) return res.status(400).json({ message: 'Neplatné ID novinky' });
     const data = pickNewsFields(req.body);
     if (Object.keys(data).length === 0) {
       return res.status(400).json({ message: 'Nebyly zadány žádné údaje ke změně' });
     }
     const item = await News.findById(id);
-    if (!item) return res.status(404).json({ message: 'Článek nebyl nalezen' });
+    if (!item) return res.status(404).json({ message: 'Novinka nebyla nalezena' });
     if (data.eventId !== undefined && !(await eventExists(data.eventId))) {
       return res.status(400).json({ message: 'Vybraná akce neexistuje' });
     }
@@ -120,9 +120,9 @@ const withdrawNews = async (req, res, next) => {
   try {
     const { id } = req.params;
     const item = await News.findById(id);
-    if (!item) return res.status(404).json({ message: 'Článek nebyl nalezen' });
+    if (!item) return res.status(404).json({ message: 'Novinka nebyla nalezena' });
     if (item.status !== 'published') {
-      return res.status(409).json({ message: 'Zrušit zveřejnění jde jen u zveřejněné aktuality' });
+      return res.status(409).json({ message: 'Zrušit zveřejnění jde jen u zveřejněné novinky' });
     }
     applyStatus(item, 'withdrawn');
     await item.save();
@@ -136,8 +136,8 @@ const deleteNews = async (req, res, next) => {
   try {
     const { id } = req.params;
     const item = await News.findByIdAndDelete(id);
-    if (!item) return res.status(404).json({ message: 'Článek nebyl nalezen' });
-    res.json({ message: 'Článek smazán' });
+    if (!item) return res.status(404).json({ message: 'Novinka nebyla nalezena' });
+    res.json({ message: 'Novinka smazána' });
   } catch (err) {
     next(err);
   }

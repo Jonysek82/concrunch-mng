@@ -8,7 +8,7 @@ import { displayName } from '@/lib/user';
 const links: { to: string; label: string; count?: number }[] = [
   { to: '/admin/program', label: 'Program' },
   { to: '/admin/ucinkujici', label: 'Účinkující' },
-  { to: '/admin/mista', label: 'Místa' },
+  { to: '/admin/mista', label: 'Vendoři' },
   { to: '/admin/tagy', label: 'Tagy' },
   { to: '/admin/novinky', label: 'Novinky' },
 ];

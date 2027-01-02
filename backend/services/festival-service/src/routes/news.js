@@ -11,8 +11,8 @@ router.get('/', listPublicNews);
 router.get('/admin', authMiddleware, roleMiddleware(STAFF), listNews);
 router.get('/:id', getPublicNewsById);
 router.post('/', authMiddleware, roleMiddleware(STAFF), newsRules, handleValidation, audit('news.created', 'news'), createNews);
-router.put('/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'článku'), ...updateNewsRules], handleValidation, audit('news.updated', 'news'), updateNews);
-router.patch('/:id/withdraw', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'článku')], handleValidation, audit('news.withdrawn', 'news'), withdrawNews);
-router.delete('/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'článku')], handleValidation, audit('news.deleted', 'news'), deleteNews);
+router.put('/:id', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'novinky'), ...updateNewsRules], handleValidation, audit('news.updated', 'news'), updateNews);
+router.patch('/:id/withdraw', authMiddleware, roleMiddleware(STAFF), [objectIdParam('id', 'novinky')], handleValidation, audit('news.withdrawn', 'news'), withdrawNews);
+router.delete('/:id', authMiddleware, roleMiddleware(ADMIN_ONLY), [objectIdParam('id', 'novinky')], handleValidation, audit('news.deleted', 'news'), deleteNews);
 
 module.exports = router;
